@@ -82,7 +82,10 @@ const { eq, done } = checker();
     cafes = [
       SF("k", "Kissa", 5, [{ n: "Hojicha latte", orders: [o(day(1), 6, { reorder: "yes", size: "8 oz", sweet: "0%", ice: "Warm", milk: "Oat" }), o(day(8), 7, { reorder: "yes", size: "16 oz", sweet: "50%", ice: "Less ice", milk: "Oat" }),
         o(day(15), 7, { reorder: "yes", size: "12 oz", sweet: "25%", ice: "Hot", milk: "Oat" }), o(day(22), 8, { reorder: "yes", size: "12 oz", sweet: "0%", ice: "Regular ice", milk: "Oat" })] }]),
-      SF("q", "Quiet Spot", 4, [{ n: "Cortado", orders: [o(day(70), 5, { reorder: "neutral", size: "8 oz", milk: "Oat" }), o(day(75), 5, { reorder: "no", milk: "Oat" })] }]),
+      /* first seen 100 days ago, which is never in the trip's month: the start of the month two back is at most 92 days
+         ago. As day(75) it fell in that month from the 15th of November and the month read 5 new where 4 were meant
+         (found 22 Nov, after a week of failed nightly deploys) */
+      SF("q", "Quiet Spot", 4, [{ n: "Cortado", orders: [o(day(70), 5, { reorder: "neutral", size: "8 oz", milk: "Oat" }), o(day(100), 5, { reorder: "no", milk: "Oat" })] }]),
       /* in the trip's month, whatever today is: as day(30) it left that month on the 1st of November and the month
          read 3 new where 4 were meant (found 2 Nov) */
       SF("m", "Middle", 3, [{ n: "Hojicha latte", orders: [o(inMonth(2, 20), 9, { reorder: "no", size: "16 oz", milk: "Oat" })] }]),
