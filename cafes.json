@@ -492,13 +492,13 @@
         "sweet": "0%"
       }
     ],
-    "elo": 1524,
+    "elo": 1523,
     "emoji": "☕",
     "fav": false,
     "id": "mqftae0z4hjd",
     "lat": 37.50094,
     "lng": -121.96907,
-    "matches": 6,
+    "matches": 7,
     "name": "Brian Black Tea",
     "rating": 5,
     "review": "Serving the best black tea in the bay area!",
@@ -3567,13 +3567,13 @@
         "sweet": "0%"
       }
     ],
-    "elo": 1560,
+    "elo": 1643,
     "emoji": "☕",
     "fav": false,
     "id": "mvnzv1yoafwb",
     "lat": 34.04049,
     "lng": -118.23153,
-    "matches": 2,
+    "matches": 3,
     "name": "DAMO",
     "pid": "ChIJLYrDcwDHwoAR3zrYLEtPXP0",
     "rating": 5,
@@ -4024,6 +4024,31 @@
     "drinks": [
       {
         "dates": [
+          "2026-11-23"
+        ],
+        "ice": "Warm",
+        "milk": "Oat",
+        "n": "Flat White",
+        "orders": [
+          {
+            "date": "2026-11-23",
+            "ice": "Warm",
+            "id": "mwu3xhp9giho",
+            "milk": "Oat",
+            "note": "Strong and good, missing the microphone though",
+            "p": "6.00",
+            "reorder": "yes",
+            "size": "8 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "6.00",
+        "reorder": "yes",
+        "size": "8 oz",
+        "sweet": "0%"
+      },
+      {
+        "dates": [
           "2026-11-12"
         ],
         "ice": "Warm",
@@ -4052,12 +4077,12 @@
     "id": "mwdymjl6gc34",
     "lat": 37.76423,
     "lng": -122.4307,
-    "matches": 2,
+    "matches": 3,
     "name": "JANDii Cafe",
     "pid": "ChIJ50RkKQB_j4ARGEi4SZjuMLk",
     "rating": 5,
     "review": "Wow, they remade my drink for no sweet! The vibe is really cool to study and chill!",
-    "updated": "2026-11-13T22:13:59.271Z",
+    "updated": "2026-11-24T03:01:00.438Z",
     "wish": false
   },
   {
@@ -4121,6 +4146,115 @@
     "rating": 3,
     "review": "Interior design was okay and same as the drinks!",
     "updated": "2026-11-17T00:40:34.379Z",
+    "wish": false
+  },
+  {
+    "area": "Downtown",
+    "brand": "",
+    "cc": "US",
+    "custom": false,
+    "drinks": [
+      {
+        "dates": [
+          "2026-11-22"
+        ],
+        "ice": "Less ice",
+        "n": "Signature Red Glutinous Rice",
+        "orders": [
+          {
+            "date": "2026-11-22",
+            "ice": "Less ice",
+            "id": "mwu8j63x7ygo",
+            "p": "6.99",
+            "reorder": "yes",
+            "size": "22 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "6.99",
+        "reorder": "yes",
+        "size": "22 oz",
+        "sweet": "0%"
+      },
+      {
+        "dates": [
+          "2026-11-22"
+        ],
+        "ice": "Regular ice",
+        "n": "Jasmine Tea Citrus Refresher",
+        "orders": [
+          {
+            "date": "2026-11-22",
+            "ice": "Regular ice",
+            "id": "mwu8j6402u60",
+            "p": "5.49",
+            "reorder": "neutral",
+            "size": "22 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "5.49",
+        "reorder": "neutral",
+        "size": "22 oz",
+        "sweet": "0%"
+      },
+      {
+        "dates": [
+          "2026-11-22"
+        ],
+        "ice": "Less ice",
+        "milk": "Oat",
+        "n": "Premium Jasmine Tea Latte",
+        "orders": [
+          {
+            "date": "2026-11-22",
+            "ice": "Less ice",
+            "id": "mwu8j63sqh0s",
+            "milk": "Oat",
+            "p": "6.99",
+            "reorder": "neutral",
+            "size": "22 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "6.99",
+        "reorder": "neutral",
+        "size": "22 oz",
+        "sweet": "0%"
+      },
+      {
+        "dates": [
+          "2026-11-22"
+        ],
+        "n": "Classic Mango Pamelo Sago",
+        "orders": [
+          {
+            "date": "2026-11-22",
+            "id": "mwu8j645t88m",
+            "p": "7.99",
+            "reorder": "yes",
+            "size": "22 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "7.99",
+        "reorder": "yes",
+        "size": "22 oz",
+        "sweet": "0%"
+      }
+    ],
+    "elo": 1524,
+    "emoji": "☕",
+    "fav": false,
+    "id": "mwu8nc26ybja",
+    "lat": 37.56591,
+    "lng": -122.32241,
+    "matches": 1,
+    "name": "AUNTEA JENNY(SAN MATEO)",
+    "pid": "ChIJz9dokRCfj4ARS9oZUO_DbqA",
+    "rating": 0,
+    "review": "",
+    "updated": "2026-11-24T05:12:35.788Z",
     "wish": false
   },
   {
@@ -4862,7 +4996,7 @@
     "id": "tea-kissaten",
     "lat": 37.7852,
     "lng": -122.46477,
-    "matches": 28,
+    "matches": 29,
     "name": "Kissaten HiFi",
     "rating": 4,
     "review": "Go-to for hojicha lattes and flat white — consistent and cozy.\n\nAshley Cafe is next around the corner for a good bagel and sandwiches!",
@@ -5170,7 +5304,34 @@
   },
   {
     "area": "San Francisco, CA",
+    "brand": "",
+    "custom": false,
     "drinks": [
+      {
+        "dates": [
+          "2026-11-23"
+        ],
+        "ice": "Warm",
+        "milk": "Oat",
+        "n": "Houchiija",
+        "orders": [
+          {
+            "date": "2026-11-23",
+            "ice": "Warm",
+            "id": "mwu8qg5o8qtr",
+            "milk": "Oat",
+            "note": "It's hard to say, it's good but a fine balance between hojicha and milk! I think hojicha taste is lacking.",
+            "p": "6.75",
+            "reorder": "yes",
+            "size": "10 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "6.75",
+        "reorder": "yes",
+        "size": "10 oz",
+        "sweet": "0%"
+      },
       {
         "dates": [
           "2026-03-30"
@@ -5178,22 +5339,29 @@
         "elo": 1543,
         "matches": 5,
         "n": "Hojicha latte",
-        "p": ""
+        "orders": [
+          {
+            "date": "2026-03-30",
+            "id": "mwu8oqfjjlfx"
+          }
+        ]
       }
     ],
-    "elo": 1571,
+    "elo": 1563,
     "emoji": "🍵",
     "fav": true,
     "id": "tea-shoji",
     "lat": 37.78661,
     "lng": -122.4,
-    "matches": 7,
+    "matches": 8,
     "name": "Shoji",
     "rating": 4,
-    "review": "Nice hojicha latte, well made.",
+    "review": "A very nice inside, go through the back and it's nice!",
     "tags": [
       "matcha"
-    ]
+    ],
+    "updated": "2026-11-24T05:19:29.980Z",
+    "wish": false
   },
   {
     "area": "Burlingame, CA",
