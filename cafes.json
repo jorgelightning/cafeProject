@@ -4258,6 +4258,25 @@
     "wish": false
   },
   {
+    "area": "Oxnard",
+    "brand": "",
+    "cc": "US",
+    "custom": false,
+    "elo": 1568,
+    "emoji": "☕",
+    "fav": false,
+    "id": "mwzkw8xy9u68",
+    "lat": 34.23314,
+    "lng": -119.17793,
+    "matches": 1,
+    "name": "Chakaa",
+    "pid": "ChIJofQnuA5N6IARpabkAIRga_I",
+    "rating": 3,
+    "review": "A lot of the drinks has a fixed sugar, which I don't really like but the drink I got taste mostly water but the cheezo makes up for it",
+    "updated": "2026-11-27T22:54:17.925Z",
+    "wish": false
+  },
+  {
     "area": "San Francisco, CA",
     "drinks": [
       {
@@ -4990,13 +5009,13 @@
         ]
       }
     ],
-    "elo": 1589,
+    "elo": 1595,
     "emoji": "☕",
     "fav": true,
     "id": "tea-kissaten",
     "lat": 37.7852,
     "lng": -122.46477,
-    "matches": 29,
+    "matches": 30,
     "name": "Kissaten HiFi",
     "rating": 4,
     "review": "Go-to for hojicha lattes and flat white — consistent and cozy.\n\nAshley Cafe is next around the corner for a good bagel and sandwiches!",
