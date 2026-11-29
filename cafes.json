@@ -272,6 +272,8 @@
   },
   {
     "area": "Carmel Valley",
+    "brand": "",
+    "custom": false,
     "drinks": [
       {
         "dates": [
@@ -279,6 +281,15 @@
         ],
         "ice": "Less ice",
         "n": "Orange green tea",
+        "orders": [
+          {
+            "date": "2026-05-31",
+            "ice": "Less ice",
+            "id": "mx0t5rt4s4zq",
+            "p": "6",
+            "sweet": "0%"
+          }
+        ],
         "p": "6",
         "sweet": "0%"
       }
@@ -296,7 +307,8 @@
     "tags": [
       "cozy"
     ],
-    "updated": "2026-06-15T21:01:29.990Z"
+    "updated": "2026-11-28T19:33:26.315Z",
+    "wish": false
   },
   {
     "area": "Union Street",
@@ -4274,6 +4286,89 @@
     "rating": 3,
     "review": "A lot of the drinks has a fixed sugar, which I don't really like but the drink I got taste mostly water but the cheezo makes up for it",
     "updated": "2026-11-27T22:54:17.925Z",
+    "wish": false
+  },
+  {
+    "area": "North Park",
+    "brand": "",
+    "cc": "US",
+    "custom": false,
+    "drinks": [
+      {
+        "dates": [
+          "2026-11-28"
+        ],
+        "ice": "Hot",
+        "milk": "Oat",
+        "n": "Matcha latte",
+        "orders": [
+          {
+            "date": "2026-11-28",
+            "ice": "Hot",
+            "id": "mx0t38vm2g6w",
+            "milk": "Oat",
+            "p": "7.50",
+            "size": "10 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "7.50",
+        "size": "10 oz",
+        "sweet": "0%"
+      }
+    ],
+    "emoji": "☕",
+    "fav": false,
+    "id": "mx0t4525qpw5",
+    "lat": 32.76271,
+    "lng": -117.1297,
+    "name": "Little While",
+    "pid": "ChIJrTb8FpBV2YARt_doz-OYYwY",
+    "rating": 5,
+    "review": "Pretty cool interior",
+    "updated": "2026-11-28T19:32:09.244Z",
+    "wish": false
+  },
+  {
+    "area": "South Coast Metro",
+    "brand": "",
+    "cc": "US",
+    "custom": false,
+    "drinks": [
+      {
+        "dates": [
+          "2026-11-28"
+        ],
+        "ice": "Hot",
+        "milk": "Oat",
+        "n": "Roasted black tea",
+        "orders": [
+          {
+            "date": "2026-11-28",
+            "ice": "Hot",
+            "id": "mx162japm78m",
+            "milk": "Oat",
+            "note": "It's at what seems like a really nice mall!",
+            "p": "7.95",
+            "size": "22 oz",
+            "sweet": "0%"
+          }
+        ],
+        "p": "7.95",
+        "size": "22 oz",
+        "sweet": "0%"
+      }
+    ],
+    "emoji": "☕",
+    "fav": false,
+    "id": "mx1645l1z7ie",
+    "lat": 33.68864,
+    "lng": -117.88781,
+    "name": "CHAGEE Modern Teahouse",
+    "pid": "ChIJR12jN0Xf3IAR61DeoZ_s2wE",
+    "rating": 0,
+    "review": "",
+    "updated": "2026-11-29T01:36:04.933Z",
     "wish": false
   },
   {
