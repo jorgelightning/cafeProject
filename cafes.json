@@ -1861,13 +1861,13 @@
         "sweet": "0%"
       }
     ],
-    "elo": 1500,
+    "elo": 1471,
     "emoji": "☕",
     "fav": false,
     "id": "mrsr6rvphhm7",
     "lat": 37.36752,
     "lng": -122.03358,
-    "matches": 3,
+    "matches": 4,
     "name": "TANING - Sunnyvale",
     "rating": 4,
     "review": "Great lemon taste but the drink are very hot and it'll take a while before drinking it and the cups leaks a lot.",
@@ -4401,19 +4401,37 @@
           }
         ],
         "p": "6.60"
+      },
+      {
+        "dates": [
+          "2026-12-02"
+        ],
+        "ice": "Hot",
+        "n": "Silver Jasmine Hot",
+        "orders": [
+          {
+            "date": "2026-12-02",
+            "ice": "Hot",
+            "id": "mx6xxf41y87m",
+            "p": "4.04",
+            "size": "12 oz"
+          }
+        ],
+        "p": "4.04",
+        "size": "12 oz"
       }
     ],
-    "elo": 1471,
+    "elo": 1472,
     "emoji": "🧋",
     "fav": false,
     "id": "tea-7leaves",
     "lat": 37.71089,
     "lng": -122.46684,
-    "matches": 6,
+    "matches": 7,
     "name": "7Leaves Cafe",
     "rating": 4,
     "review": "Solid Vietnamese-style chain. Sunrise passion and green Thai tea were both decent.",
-    "updated": "2026-10-26T16:47:36.478Z"
+    "updated": "2026-12-03T02:33:30.818Z"
   },
   {
     "area": "San Francisco, CA",
@@ -5387,7 +5405,28 @@
   },
   {
     "area": "San Francisco, CA",
+    "brand": "",
+    "custom": false,
     "drinks": [
+      {
+        "dates": [
+          "2026-12-02"
+        ],
+        "ice": "Regular ice",
+        "n": "Coco Drop Ube Cloud",
+        "orders": [
+          {
+            "date": "2026-12-02",
+            "ice": "Regular ice",
+            "id": "mx6k22ftm4tu",
+            "note": "Ube was good!",
+            "p": "7.95",
+            "reorder": "yes"
+          }
+        ],
+        "p": "7.95",
+        "reorder": "yes"
+      },
       {
         "count": 5,
         "dates": [
@@ -5399,7 +5438,25 @@
         "elo": 1512,
         "matches": 5,
         "n": "Hojicha latte",
-        "p": ""
+        "orders": [
+          {
+            "date": "2026-02-11",
+            "id": "mx6k0yly0jbc"
+          },
+          {
+            "date": "2026-02-12",
+            "id": "mx6k0ylxnud3"
+          },
+          {
+            "date": "2026-02-20",
+            "id": "mx6k0ylwaxm7"
+          },
+          {
+            "date": "2026-02-23",
+            "id": "mx6k0yltue31",
+            "qty": 2
+          }
+        ]
       }
     ],
     "elo": 1508,
@@ -5414,7 +5471,9 @@
     "review": "My regular for a reliable hojicha latte.",
     "tags": [
       "specialty"
-    ]
+    ],
+    "updated": "2026-12-02T20:05:58.324Z",
+    "wish": false
   },
   {
     "area": "San Francisco, CA",
