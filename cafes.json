@@ -4669,7 +4669,25 @@
     "custom": false,
     "drinks": [
       {
-        "count": 14,
+        "dates": [
+          "2026-12-03"
+        ],
+        "milk": "Whole",
+        "n": "Turon banana matcha",
+        "orders": [
+          {
+            "date": "2026-12-03",
+            "id": "mx894t89czwq",
+            "milk": "Whole",
+            "p": "7.23",
+            "reorder": "yes"
+          }
+        ],
+        "p": "7.23",
+        "reorder": "yes"
+      },
+      {
+        "count": 15,
         "dates": [
           "2026-03-22",
           "2026-03-25",
@@ -4684,9 +4702,10 @@
           "2026-09-23",
           "2026-10-30",
           "2026-11-03",
-          "2026-11-20"
+          "2026-11-20",
+          "2026-12-03"
         ],
-        "ice": "Warm",
+        "ice": "Hot",
         "milk": "Oat",
         "n": "Hojicha latte",
         "orders": [
@@ -4831,11 +4850,20 @@
             "reorder": "yes",
             "size": "12 oz",
             "sweet": "0%"
+          },
+          {
+            "date": "2026-12-03",
+            "ice": "Hot",
+            "id": "mx894t8eunbt",
+            "milk": "Oat",
+            "note": "The barista focus on the drink itself instead of just the art, but the art was nice and it was a nice Hojicha taste",
+            "p": "6.16",
+            "reorder": "yes",
+            "sweet": "0%"
           }
         ],
-        "p": "7.25",
+        "p": "6.16",
         "reorder": "yes",
-        "size": "12 oz",
         "sweet": "0%"
       },
       {
@@ -5135,7 +5163,7 @@
     "tags": [
       "specialty"
     ],
-    "updated": "2026-11-20T23:31:53.156Z",
+    "updated": "2026-12-04T00:36:03.515Z",
     "wish": false
   },
   {
