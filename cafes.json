@@ -4372,6 +4372,43 @@
     "wish": false
   },
   {
+    "area": "Yerba Buena",
+    "brand": "Heytea",
+    "cc": "US",
+    "custom": false,
+    "drinks": [
+      {
+        "dates": [
+          "2026-12-12"
+        ],
+        "ice": "Hot",
+        "n": "Pistachio Cloud King Jasmine",
+        "orders": [
+          {
+            "date": "2026-12-12",
+            "ice": "Hot",
+            "id": "mxla20an3y80",
+            "p": "8.99",
+            "sweet": "0%"
+          }
+        ],
+        "p": "8.99",
+        "sweet": "0%"
+      }
+    ],
+    "emoji": "☕",
+    "fav": false,
+    "id": "mxla2ius8i83",
+    "lat": 37.78396,
+    "lng": -122.40317,
+    "name": "heytea (Metreon)",
+    "pid": "ChIJU7szzDaBhYARHRdAbMjZhE0",
+    "rating": 0,
+    "review": "",
+    "updated": "2026-12-13T03:22:10.803Z",
+    "wish": false
+  },
+  {
     "area": "San Francisco, CA",
     "drinks": [
       {
