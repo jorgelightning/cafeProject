@@ -146,14 +146,28 @@ function runOne(name) {
      so it can be fixed rather than shrugged at. */
   const flaky = [],
     failed = [];
+  /* On GitHub a red run's log can only be read signed in, and its email says no more than that a job failed: v144's
+     App checks went red on a test that passed everywhere else, and there was no telling which. So what failed is also
+     said as an annotation on the run, which anyone can read: the file, and the lines that say what was got and what
+     was wanted. One line each, as GitHub's commands must be, with its line breaks written the way it asks. */
+  const note = function (level, name, out) {
+    if (!process.env.GITHUB_ACTIONS) return;
+    const lines = String(out).split("\n").map(l => l.replace(/\x1b\[[0-9;]*m/g, "").trimEnd()).filter(Boolean);
+    const at = lines.findIndex(l => /FAIL|TIMED OUT|Error|Timeout/.test(l));
+    const body = (at < 0 ? lines.slice(-6) : lines.slice(at, at + 8)).join("\n").slice(0, 1800) || "no output";
+    console.log("::" + level + " title=" + (level === "error" ? "Test failed: " : "Test wobbled: ") + name + "::" + body.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A"));
+  };
   for (let i = 0; i < SUITE.length; i++) {
     if (results[i].ok) continue;
     const name = SUITE[i][0];
     const again = await runOne(name);
-    if (again.ok) flaky.push(name);
-    else {
+    if (again.ok) {
+      flaky.push(name);
+      note("warning", name, results[i].out);
+    } else {
       failed.push(name);
       process.stdout.write("── " + name + "  (run again, alone)\n" + again.out + "\n");
+      note("error", name, again.out);
     }
   }
   if (flaky.length) console.log("flaky (failed, then passed alone): " + flaky.join(", "));

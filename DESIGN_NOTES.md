@@ -2845,3 +2845,18 @@ Limits, as they are: a receipt is not in the stats until it is finished; the pho
 follow you to another; at most twenty wait; and the reading is as good as a box nobody has moved, which on the six
 photos of v142 found 6 drinks of 9. Not built: B. None of it has been tried on a phone.
 `tests/snap-go.js`, `tests/quick-cup.js`, `tests/scan-receipt.js`.
+
+## A red run that says why (v145)
+
+v144 went live with one of GitHub's two runs red. The deploy's run, the whole suite against the built site, passed;
+App checks, the same suite against the source, failed in under a minute and a half of tests. The log of a run can only
+be read signed in and its email says no more than that a job failed, so there was no telling which test it was. It
+could not be made to fail here: not eight files at a time, not with the processor slowed six times, not on a slow
+network.
+
+So the runner now says what failed where anyone can read it, as an annotation on the run: the file, and the lines that
+say what was got and what was wanted; a file that failed and then passed alone is named the same way, as a warning.
+And one thing that could have been it is put right: the app looked for receipts to finish 1.2 seconds after its script
+ran, by the clock, which on a slow load is before the rest of the app is there; it now waits for the page to say it
+has started. That is a guess, and the next red run will say whether it was right.
+`tests/run.js`.

@@ -802,8 +802,12 @@ async function _todoLoad() {
   } catch (e) {
     warn("scan.js todo load", e);
   }
-  _todoSync();
-  _todoReadNext();
+  try {
+    _todoSync();
+    _todoReadNext();
+  } catch (e) {
+    warn("scan.js todo start", e);
+  }
 }
 /** Keeps a photo just taken as a receipt to finish. @param {Blob} file @param {string} cafeId */
 async function _todoAdd(file, cafeId) {
@@ -1929,7 +1933,9 @@ function _scanCups(rows, i, date, other) {
   $("dns-panel").scrollTop = 0;
   _qcFocus();
 }
-/* what is waiting to be finished, looked for a moment after the app starts (v144) */
-setTimeout(function () {
-  _todoLoad();
-}, 1200);
+/* What is waiting to be finished is looked for once the app has started (boot.js marks the page ready), and not after
+   a fixed wait: on a slow load 1.2 seconds came before the rest of the app was there to draw it with. */
+(function wait() {
+  if (document.documentElement.dataset.ready === "1") _todoLoad();
+  else setTimeout(wait, 300);
+})();
