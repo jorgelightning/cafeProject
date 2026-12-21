@@ -2420,20 +2420,33 @@ function _qcHTML(c) {
   }
   const day = (st.scan && st.scan.date) || localToday();
   const left = st.scan && st.scan.i + 1 < st.scan.rows.length;
+  /* The sheet as it opens, with nothing picked yet (v144). The owner: "I'm trying to have the app simple as possible
+     … you got a drink and you just want to enjoy your drink … log it and then forget about it." It had a Scan button
+     by its title, a Paste link under it, the drinks, and a Save that could not be pressed. Now your usual is the one
+     big button, logged in a tap as you last had it; the drinks are under it for anything else; and a receipt is
+     scanned or pasted from two quiet buttons. */
+  const hub = !st.scan && !st.n.trim() && !st.other;
+  const td = hub && !c.wish && typeof topDrinkAt === "function" ? topDrinkAt(c) : null;
+  let usual = "";
+  if (td && td.d && (td.d.n || "").trim()) {
+    const us = _qcSource(c, td.d.n),
+      ucode = String(us.pc || ccyFor(c)).toUpperCase(),
+      unum = ccyNum(ucode !== "USD" && us.pl != null ? us.pl : us.p);
+    usual =
+      '<button type="button" class="btn qcusual" id="qc-usual" data-n="' + esc(td.d.n) + '"' + act("qcUsual", ["$data.n"]) + "><b>" + esc(td.d.n) + " again</b>" +
+      (unum == null ? "" : "<span>" + esc((ccyMeta(ucode).sym || "") + unum.toFixed(ccyMeta(ucode).dec)) + "</span>") + "</button>";
+  }
+  const ways =
+    hub && scanOn()
+      ? '<div class="qcways"><button type="button" class="btn ghost qcscan"' + act("scanSnap") + ">" + ico("camera") + "Scan a receipt</button>" +
+        '<button type="button" class="btn ghost" id="qc-paste"' + act("scanPaste") + ">Paste a receipt</button></div>"
+      : "";
   return (
     '<span class="dngrab" aria-hidden="true"></span>' +
     '<div class="qctop"><div class="dnhead"><h2 id="dns-title">A cup at ' + esc(c.name) + "</h2><p>" +
     (day === localToday() ? "Today, " : "") + esc(_noteDay(day)) + "</p></div>" +
-    (st.scan
-      ? st.scan.rows.length > 1
-        ? '<span class="qcof">Cup ' + (st.scan.i + 1) + " of " + st.scan.rows.length + "</span>"
-        : ""
-      : scanOn()
-        ? '<button type="button" class="btn ghost qcscan"' + act("scanStart") + ">" + ico("camera") + "Scan</button>"
-        : "") +
+    (st.scan && st.scan.rows.length > 1 ? '<span class="qcof">Cup ' + (st.scan.i + 1) + " of " + st.scan.rows.length + "</span>" : "") +
     "</div>" +
-    /* a receipt that came by email is pasted, not photographed (scan.js, v143) */
-    (!st.scan && scanOn() ? '<button type="button" class="scanalt qcpaste" id="qc-paste"' + act("scanPaste") + ">Paste a receipt</button>" : "") +
     (st.scan ? '<p class="qcfrom">' + ico("camera") + esc(st.scan.notice) + "</p>" : "") +
     /* the receipt it came from, kept in view while this cup is checked (scan.js, v140) */
     (st.scan && typeof _scanPicHTML === "function" ? _scanPicHTML() : "") +
@@ -2441,10 +2454,15 @@ function _qcHTML(c) {
       ? '<p class="qchere">' + ico("pin") + "You’re here · " + esc(fmtDist(st.here / 1000)) +
         '<button type="button" class="qcnot"' + act("qcNotHere") + ">Not here?</button></p>"
       : "") +
+    usual +
     '<div class="dnq" role="group" aria-label="Which drink"><span class="dntags">' + chips + "</span></div>" +
     body +
-    '<div class="dnact"><button type="button" class="btn ghost"' + act("qcMore") + '>More options</button>' +
-    '<button type="button" class="btn"' + act("qcSave") + (st.n.trim() ? (left ? ">Save, next cup" : ">Save cup") : " disabled>Pick a drink") + "</button></div>"
+    ways +
+    /* with nothing picked there is nothing to save: only the way to the whole form */
+    (hub
+      ? '<button type="button" class="scanalt qcmore" id="qc-more"' + act("qcMore") + ">More options</button>"
+      : '<div class="dnact"><button type="button" class="btn ghost"' + act("qcMore") + ">More options</button>" +
+        '<button type="button" class="btn"' + act("qcSave") + (st.n.trim() ? (left ? ">Save, next cup" : ">Save cup") : " disabled>Pick a drink") + "</button></div>")
   );
 }
 function _qcRedraw() {
@@ -2736,6 +2754,17 @@ function qcPick(n) {
   _qcRedraw();
   _qcFocus();
 }
+/** Your usual, again: logged in one tap as you last had it, at what it last cost (v144). @param {string} n */
+function qcUsual(n) {
+  if (!_qc || !String(n || "").trim()) return;
+  _qc.n = n;
+  _qc.other = false;
+  _qc.same = true;
+  _qc.keepPrice = false;
+  /* drawn once with the drink picked, so its price is in the box as Save reads it */
+  _qcRedraw();
+  qcSave();
+}
 function qcOther() {
   if (!_qc) return;
   _qc.other = true;
@@ -2781,6 +2810,26 @@ function qcVerdict(v) {
   const b = /** @type {HTMLElement|null} */ ($("dns-panel").querySelector(".dnv." + v));
   if (b) b.focus();
 }
+/** One cup put on a cafe's record, under its drink or as a new one, and the cafe taken off the wishlist: logging a
+    drink is the visit. Not saved: the caller saves once (qcSave here; scan.js for a receipt finished later).
+    @param {Cafe} c @param {string} n @param {any} o the cup */
+function qcPut(c, n, o) {
+  let d = (c.drinks || []).find(x => (x.n || "").trim().toLowerCase() === n.toLowerCase());
+  if (d) {
+    const orders = drinkOrders(d);
+    orders.forEach(function (x) {
+      if (!x.id) x.id = uid();
+    });
+    orders.push(o);
+    d.orders = orders;
+  } else {
+    d = { n: n, orders: [o] };
+    c.drinks = (c.drinks || []).concat([d]);
+  }
+  syncDrinkSummary(d);
+  if (c.wish) c.wish = false;
+  c.updated = new Date().toISOString();
+}
 function qcSave() {
   const c = cafes.find(x => x.id === curId);
   if (!c || !_qc || !_qc.n.trim()) return;
@@ -2798,22 +2847,7 @@ function qcSave() {
       if (src[k]) o[k] = src[k];
     });
   if (_qc.rv) o.reorder = _qc.rv;
-  let d = (c.drinks || []).find(x => (x.n || "").trim().toLowerCase() === n.toLowerCase());
-  if (d) {
-    const orders = drinkOrders(d);
-    orders.forEach(function (x) {
-      if (!x.id) x.id = uid();
-    });
-    orders.push(o);
-    d.orders = orders;
-  } else {
-    d = { n: n, orders: [o] };
-    c.drinks = (c.drinks || []).concat([d]);
-  }
-  syncDrinkSummary(d);
-  /* logging a drink is the visit, so it takes the cafe off the wishlist, as the form does */
-  if (c.wish) c.wish = false;
-  c.updated = new Date().toISOString();
+  qcPut(c, n, o);
   saveCafe(c.id);
   const nextCup = scan && scan.i + 1 < scan.rows.length;
   /* with more of the receipt to come its picture goes on to the next cup, so this sheet's closing does not let it go

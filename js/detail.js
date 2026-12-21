@@ -773,6 +773,8 @@ function openDetail(id, from) {
   }
   /* What to order is the question you open a cafe to answer, so it sits under the name instead of
      being something to work out from the drink list below. */
+  /* receipts photographed here and not yet finished (scan.js, v144) */
+  if (typeof todoCard === "function") todoCard(c);
   const _oa = $("d-orderagain");
   if (_oa) {
     const td = !c.wish && typeof topDrinkAt === "function" ? topDrinkAt(c) : null;

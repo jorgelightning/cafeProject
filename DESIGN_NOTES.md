@@ -2806,3 +2806,42 @@ his own four receipts as Square and Toast send them, and three came out wrong:
 
 Not seen: an email of his own. The layouts are what Square and Toast are known to send, built from his paper receipts.
 `tests/scan-receipt.js`, `tests/unit/scan.test.mjs`.
+
+## Log it and forget it (v144)
+
+The owner: "this app is getting kind of messy. I'm trying to have the app simple as possible, because when you walk
+into a cafe … you got a drink and you just want to enjoy your drink. It'd be nice to just log it and then forget about
+it, and then later on do more detailed stuff if you're interested … when they get the drink, it'd be nice to just take
+a picture of the receipt and call it." And: "not every time it has a receipt."
+
+Counted first: two drinks from a receipt took seven steps on four screens (Log, Scan, the photo, the box and Read, Log 2
+cups, then a sheet to save for each cup), each with something to decide. Three ways to cut that were drawn: the photo
+kept and finished later (A), the reading kept but its screens brought down to one list and one button (B), and the
+sheet opening on your usual (C). He took A and C.
+
+**The sheet as it opens (C).** It had a Scan button by its title, a Paste link under that, the drinks, and a Save that
+could not be pressed until a drink was picked. Now your usual, the drink What to order names, is one big button with
+what it last cost: one tap logs it today as you last had it. The drinks are under it for anything else, and picking
+one brings the sheet it always was. A receipt is scanned or pasted from two quiet buttons, side by side, and More
+options is a link. With nothing picked there is no Save at all.
+
+**Snap and go (A).** Scan a receipt, on a cafe's sheet, takes the photo and is done: two taps at the counter, nothing
+to decide. The photo is kept as a receipt to finish, in a cache of its own on the phone that the app's updates leave
+alone, brought down to 3200 across, with which cafe it is for and when it was taken. While the app is open it is read
+quietly, as a scan is read with its box left where the app puts it, and what was read is kept beside it. It waits on
+the cafe's page under the name, saying when it was taken and how many drinks were found, and a line over the list
+counts every one that is waiting. They are still there when the app is opened again, and are not read twice.
+
+**Finish.** Goes straight to the list of drinks it found, with the photo to check them against: no box to place first
+(Adjust crop is the way back to one, and then it is read again). One tap logs every drink ticked, each at its price
+and, for a drink had there before, as it was last had; there is no sheet for each cup. A receipt with no date printed
+on it is logged on the day it was photographed, not the day it is finished. Whether you would order it again waits for
+Tidy up, which already asks.
+
+Scan in Add a visit, pasting, and text shared to the app are read at once, as before. A camera closed without a photo
+marks nothing: the next photo is kept only if it was asked for on the page of the cafe that is still open.
+
+Limits, as they are: a receipt is not in the stats until it is finished; the photos are on this phone only and do not
+follow you to another; at most twenty wait; and the reading is as good as a box nobody has moved, which on the six
+photos of v142 found 6 drinks of 9. Not built: B. None of it has been tried on a phone.
+`tests/snap-go.js`, `tests/quick-cup.js`, `tests/scan-receipt.js`.

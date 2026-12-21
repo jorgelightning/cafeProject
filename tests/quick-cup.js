@@ -46,12 +46,13 @@ const { eq, done } = checker();
     open: !$("dnsheet").hidden,
     title: $("dns-title").textContent,
     chips: [...document.querySelectorAll("#dns-panel .dntag")].map(x => x.textContent),
-    save: (b => [b.disabled, b.textContent])([...document.querySelectorAll("#dns-panel .dnact .btn")].find(x => !x.classList.contains("ghost"))),
+    /* with nothing picked there is nothing to save, and no button that cannot be pressed (v144): your usual, two ways to bring a receipt, and the way to the whole form */
+    save: [!!document.querySelector("#dns-panel .dnact"), ($("qc-usual") || {}).textContent, [...document.querySelectorAll("#dns-panel .qcways .btn")].map(x => x.textContent), ($("qc-more") || {}).textContent],
     focus: document.activeElement && document.activeElement.id,
   }));
   eq([s.open, s.title], [true, "A cup at Kissaten HiFi"], "the Log here tab opens a sheet for a cup here, not the whole visit");
   eq(s.chips, ["Flat White 3", "Hojicha latte 1", "Something else"], "…this cafe's drinks, most ordered first");
-  eq(s.save, [true, "Pick a drink"], "…and nothing to save until a drink is picked: the button is grey and says so (design audit D8)");
+  eq(s.save, [false, "Flat White again$5.00", ["Scan a receipt", "Paste a receipt"], "More options"], "…and, with nothing picked, no Save that cannot be pressed (the grey Pick a drink of design audit D8 is gone, v144): your usual as one button with its last price, a receipt scanned or pasted, and More options");
   eq(s.focus, "dns-title", "…and the sheet opens with the keyboard on its title, so no drink looks chosen");
   await pg.locator('#dns-panel .dntag[data-n="Flat White"]').click();
   s = await pg.evaluate(() => ({ same: document.querySelector(".qcsame").innerText.replace(/\s+/g, " "), price: $("qc-price").value }));

@@ -36,11 +36,13 @@ const { eq, done } = checker();
   await reset();
   let s = await pg.evaluate(() => {
     openQuickCup();
-    const r = document.querySelector("#dns-panel .qcscan").getBoundingClientRect(), t = $("dns-title").getBoundingClientRect();
+    const r = document.querySelector("#dns-panel .qcscan").getBoundingClientRect(), p = $("qc-paste").getBoundingClientRect(), t = $("dns-title").getBoundingClientRect();
     return { milks: JSON.stringify(MILKS) === JSON.stringify(SCAN_MILK), ice: JSON.stringify(STAT_ICE) === JSON.stringify(SCAN_ICE),
-             tall: r.height >= 44, clear: r.left >= t.right - 1, small: r.width < 120, oneLine: t.height < 32, wide: document.documentElement.scrollWidth <= innerWidth };
+             says: [document.querySelector("#dns-panel .qcscan").textContent, $("qc-paste").textContent], tall: r.height >= 44 && p.height >= 44, beside: Math.abs(r.top - p.top) < 2 && r.right <= p.left, under: r.top >= document.querySelector("#dns-panel .dntags").getBoundingClientRect().bottom,
+             oneLine: t.height < 32, wide: document.documentElement.scrollWidth <= innerWidth };
   });
-  eq(s, { milks: true, ice: true, tall: true, clear: true, small: true, oneLine: true, wide: true }, "Scan is a small 44px button beside the title, which stays on one line, and the option lists match the app's");
+  eq(s, { milks: true, ice: true, says: ["Scan a receipt", "Paste a receipt"], tall: true, beside: true, under: true, oneLine: true, wide: true },
+     "Scan a receipt and Paste a receipt are two 44px buttons side by side under the drinks (v144; Scan was a small button beside the title), the title on one line, and the option lists match the app's");
 
   const photo = await pg.evaluate(() => { const c = document.createElement("canvas"); c.width = 3000; c.height = 1200; const g = c.getContext("2d"); g.fillStyle = "#b08040"; g.fillRect(0, 0, 3000, 1200); g.fillStyle = "#402010"; g.fillRect(0, 0, 500, 500); return c.toDataURL("image/png").split(",")[1]; });
   const file = () => ({ name: "r.png", mimeType: "image/png", buffer: Buffer.from(photo, "base64") });
@@ -68,7 +70,7 @@ const { eq, done } = checker();
     const t = sel => { const e = document.querySelector("#dns-panel " + sel); return e ? e.textContent.trim() : null; };
     return { title: t("#dns-title"), from: t(".qcfrom"), same: t(".qcsame b"), spec: t(".qcsame span"), of: t(".qcof"), say: t("#qc-say"), scan: !!document.querySelector("#dns-panel .qcscan"),
              on: [...document.querySelectorAll('#dns-panel .dntag[aria-pressed="true"]')].map(x => x.textContent.trim()),
-             price: ($("qc-price") || {}).value, save: [...document.querySelectorAll("#dns-panel .dnact .btn")].pop().textContent.trim(), date: t(".dnhead p"), focus: document.activeElement.id };
+             price: ($("qc-price") || {}).value, save: (b => (b ? b.textContent.trim() : ""))([...document.querySelectorAll("#dns-panel .dnact .btn")].pop()), date: t(".dnhead p"), focus: document.activeElement.id };
   });
   const orders = n => pg.evaluate(n => { const d = cafes[0].drinks.find(x => x.n === n); return d ? drinkOrders(d) : null; }, n);
   const save = () => pg.click("#dns-panel .dnact .btn:last-child");
@@ -871,8 +873,8 @@ const { eq, done } = checker();
     opts: [...document.querySelectorAll(".scanrow")].map(x => [...x.querySelectorAll(".scantag")].map(e => e.textContent).join(" ")), pic: !!document.querySelector("#dns-panel .scanthumb"), back: document.querySelector("#dns-panel .dnact .btn").textContent, saved: cafes[0].drinks.length }));
   await reset();
   await pg.evaluate(() => openQuickCup());
-  s = await pg.evaluate(() => { const p = $("qc-paste"), r = p.getBoundingClientRect(); return [p.textContent, r.height >= 44, r.top >= document.querySelector("#dns-panel .qcscan").getBoundingClientRect().bottom - 12, document.documentElement.scrollWidth <= innerWidth]; });
-  eq(s, ["Paste a receipt", true, true, true], "the cup's sheet offers Paste a receipt under its heading, 44px to tap");
+  s = await pg.evaluate(() => { const p = $("qc-paste"), r = p.getBoundingClientRect(); return [p.textContent, r.height >= 44, Math.abs(r.top - document.querySelector("#dns-panel .qcscan").getBoundingClientRect().top) < 2, document.documentElement.scrollWidth <= innerWidth]; });
+  eq(s, ["Paste a receipt", true, true, true], "the cup's sheet offers Paste a receipt beside Scan a receipt, 44px to tap");
   await clip(mail);
   await pg.click("#qc-paste");
   await pg.waitForFunction(() => document.querySelectorAll("#dns-panel .scanrow").length === 2);

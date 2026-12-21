@@ -218,7 +218,9 @@ drink in hand (`itemLines`, `js/lib/scan.js`). The box also says when the part b
 `photoCheck`), and a drink the reader doubted has its line read again by itself from the photo at its own size. The box is a
 straight rectangle, made true before it is read: turned level by its print (`skewOf`), or, for a screen seen from one
 side, pulled square by its own corners (`findEdges`). A receipt that came by email is pasted instead: Paste a receipt reads
-the clipboard, or gives a box to paste into, and the same rules find the drinks.
+the clipboard, or gives a box to paste into, and the same rules find the drinks. On a cafe's own sheet, Scan a receipt only
+takes the photo: it is kept on the phone as a receipt to finish, read quietly, and Finish logs every drink it found in
+one tap (`TODO_CACHE`, `js/scan.js`). The sheet opens on your usual as one button.
 
 The rules know priced receipts, names and prices handed back as separate columns, a cup's order ticket with no
 prices, and a till's order screen with its buttons on the drink's line. A layout they do not know lists the text's lines, and you tap the one that names your drink. To teach it a shop's abbreviation, add a line to

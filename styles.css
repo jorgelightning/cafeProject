@@ -1434,7 +1434,29 @@ body{ font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helv
 .scanloupe[hidden]{ display:none; }
 .scanthumb img{ display:block; max-width:100%; max-height:30vh; }
 .scantxt{ min-height:132px; font-size:var(--fs-2); line-height:1.45; }
-/* Paste a receipt (v143): a quiet link under the cup sheet's heading, and beside Add another drink in the form */
+/* The cup's sheet as it opens (v144): your usual as the one big button, the name on the left and what it cost on the
+   right; two quiet ways to bring a receipt, side by side; and a link to the whole form */
+.qcusual{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); width:100%; min-height:56px; text-align:left; }
+.qcusual b{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qcusual span{ flex:none; font-weight:600; }
+.qcways{ display:flex; gap:var(--sp-2); }
+.qcways .btn{ flex:1; min-width:0; min-height:44px; padding-inline:var(--sp-2); font-size:var(--fs-2); }
+/* Receipts to finish (v144): on the cafe's page under its name, in the sheet of them all, and the line over the list */
+.todo{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.todo[hidden]{ display:none; }
+#d-todo{ margin-top:var(--sp-3); }
+.todoitem{ display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-3); border:1px solid var(--border); border-radius:var(--r-3); background:var(--surface); }
+.todoic{ flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:var(--r-2); background:var(--surface2); color:var(--soft); }
+.todotx{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.todotx b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.todotx small{ color:var(--soft); font-size:var(--fs-1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* a button is as wide as its row unless told otherwise, and Finish took the row: it is as wide as its word */
+.todogo{ flex:none; width:auto; min-height:44px; padding:0 var(--sp-4); font-size:var(--fs-2); }
+.todox{ flex:none; display:grid; place-items:center; width:44px; height:44px; border:0; background:none; color:var(--soft); border-radius:var(--r-2); }
+.todox:focus-visible, .todobar:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+.todobar{ display:flex; align-items:center; gap:var(--sp-2); width:100%; min-height:44px; margin-bottom:var(--sp-2); padding:0 var(--sp-3); border:1px solid var(--border); border-radius:var(--r-3); background:var(--surface); color:var(--text); font:inherit; font-size:var(--fs-2); font-weight:600; text-align:left; }
+.todobar[hidden]{ display:none; }
+/* Paste a receipt (v143): beside Add another drink in the form */
 .qcpaste{ margin-top:calc(-1 * var(--sp-2)); }
 .formpaste{ margin-left:var(--sp-4); }
 .formpaste[hidden]{ display:none; }

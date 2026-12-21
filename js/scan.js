@@ -134,6 +134,8 @@ async function scanShared() {
     fill; the owner had it taken out. A receipt shared to the app is still read first, with no photo asked for. */
 function scanStart() {
   if (!scanOn()) return;
+  /* this one is read now (Add a visit), not kept for later */
+  _snapFor = "";
   if (_scanShare && Date.now() - _scanShare.at < SHARE_FRESH_MS) {
     const s = _scanShare;
     _scanShare = null;
@@ -722,10 +724,303 @@ function _scanNew() {
   if (!c && !form) return null;
   return { c: c, form: form, code: _scanCode(c), ctl: new AbortController(), url: "", items: [], date: null };
 }
+/** Where the box starts: the straight box that holds the receipt the app found, and the receipt as found; or, with
+    none found or a find that is no box once kept inside the photo, a little in from the photo's edges.
+    @param {any} f what _scanFind made @param {number} w @param {number} h @returns {{quad: number[][], found: number[][]|null}} */
+function _scanStartBox(f, w, h) {
+  const plain = [[CROP_START, CROP_START], [1 - CROP_START, CROP_START], [1 - CROP_START, 1 - CROP_START], [CROP_START, 1 - CROP_START]];
+  if (!f) return { quad: plain, found: null };
+  const fc = foundCorners(f).map(p => [Math.min(1, Math.max(0, p[0] / w)), Math.min(1, Math.max(0, p[1] / h))]);
+  const fx = fc.map(p => p[0]),
+    fy = fc.map(p => p[1]);
+  const q = [[Math.min(...fx), Math.min(...fy)], [Math.max(...fx), Math.min(...fy)], [Math.max(...fx), Math.max(...fy)], [Math.min(...fx), Math.max(...fy)]];
+  return _scanQuadOk({ w: w, h: h }, q) ? { quad: q, found: fc } : { quad: plain, found: null };
+}
+
+/* ---------- Snap and go (v144) ----------
+   The owner, of logging at the counter: "it'd be nice to just take a picture of the receipt and call it … and then
+   later on, do more detailed stuff if you're interested." Two drinks from a receipt took seven steps on four screens,
+   each with something to decide, while holding a drink. Scan a receipt on a cafe's sheet now takes the photo and is
+   done: the photo is kept on the phone as a receipt to finish, and read quietly while the app is open. Later, Finish
+   shows the drinks it found, with the photo to check them against, and one tap logs them all: no box to place unless
+   the reading wants one, and no sheet for each cup. Whether you would order it again waits for Tidy up.
+   Kept in a cache of their own, which the app's updates leave alone (sw.js): the photo, brought down to 3200 across,
+   and beside it which cafe, when, and what was read. Nothing leaves the phone. */
+const TODO_CACHE = "cafemap-todo";
+const TODO_MOST = 20;
+const TODO_SIDE = 3200;
+/** The receipts waiting, oldest first: { id, cafe, at, w, h, state: "new" | "read", res? }. @type {any[]} */
+let _todo = [];
+let _todoLoaded = false,
+  _todoBusy = false;
+/* the cafe a photo about to be taken is for, when it is to be kept and not read now */
+let _snapFor = "";
+/** Scan a receipt, on a cafe's sheet: the camera, and the photo kept for later. */
+function scanSnap() {
+  if (!scanOn() || !curId) return;
+  if (!_scanCanRead()) {
+    toast("This browser can’t read a photo. Type it in.");
+    return;
+  }
+  if (_todo.length >= TODO_MOST) {
+    toast("That’s " + TODO_MOST + " receipts waiting. Finish some first.");
+    return;
+  }
+  _snapFor = curId;
+  scanPhoto();
+}
+/** @param {any} item */
+async function _todoPut(item) {
+  const keep = Object.assign({}, item);
+  delete keep.tried;
+  await (await caches.open(TODO_CACHE)).put("__todo/" + item.id + ".json", new Response(JSON.stringify(keep), { headers: { "Content-Type": "application/json" } }));
+}
+/** @param {string} id @returns {Promise<Blob|null>} */
+async function _todoPhoto(id) {
+  try {
+    const hit = await (await caches.open(TODO_CACHE)).match("__todo/" + id + ".photo");
+    return hit ? await hit.blob() : null;
+  } catch (e) {
+    return null;
+  }
+}
+/** What is waiting, from the phone, once as the app starts. */
+async function _todoLoad() {
+  if (_todoLoaded) return;
+  _todoLoaded = true;
+  try {
+    if (!(await caches.has(TODO_CACHE))) return;
+    const store = await caches.open(TODO_CACHE);
+    const found = [];
+    for (const k of await store.keys()) {
+      if (!/__todo\/\d+\.json$/.test(k.url)) continue;
+      const hit = await store.match(k);
+      const item = hit ? await hit.json() : null;
+      if (item && item.id && item.cafe && !_todo.some(t => t.id === item.id)) found.push(item);
+    }
+    _todo = _todo.concat(found).sort((a, b) => (a.id < b.id ? -1 : 1));
+  } catch (e) {
+    warn("scan.js todo load", e);
+  }
+  _todoSync();
+  _todoReadNext();
+}
+/** Keeps a photo just taken as a receipt to finish. @param {Blob} file @param {string} cafeId */
+async function _todoAdd(file, cafeId) {
+  if (!cafes.some(x => x.id === cafeId)) return;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, TODO_SIDE / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(bmp.width * k));
+    cv.height = Math.max(1, Math.round(bmp.height * k));
+    const g = cv.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(bmp, 0, 0, cv.width, cv.height);
+    bmp.close();
+    const blob = /** @type {Blob|null} */ (await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.88)));
+    if (!blob) throw new Error("no image");
+    let id = Date.now();
+    while (_todo.some(t => t.id === String(id))) id++;
+    const item = { id: String(id), cafe: cafeId, at: new Date().toISOString(), w: cv.width, h: cv.height, state: "new" };
+    await (await caches.open(TODO_CACHE)).put("__todo/" + item.id + ".photo", new Response(blob, { headers: { "Content-Type": "image/jpeg" } }));
+    await _todoPut(item);
+    _todo.push(item);
+    /* the cup's sheet has done its work */
+    if (_qc && !$("dnsheet").hidden) closeSheet();
+    toast("Saved. Finish it whenever.");
+    _todoSync();
+    _todoReadNext();
+  } catch (e) {
+    warn("scan.js snap", e);
+    toast("Couldn’t keep that photo. Try again.");
+  }
+}
+/** Reads the next receipt that has not been read, one at a time, and never while a scan is on the screen. */
+async function _todoReadNext() {
+  if (_todoBusy || _scan || !scanOn() || !_scanCanRead()) return;
+  const item = _todo.find(t => t.state === "new" && !t.tried);
+  if (!item) return;
+  _todoBusy = true;
+  /* once a visit to the app: one that will not read is read when it is finished, with the screen to say so */
+  item.tried = true;
+  _todoSync();
+  try {
+    await _todoRead(item);
+  } catch (e) {
+    warn("scan.js todo read", e);
+  }
+  _todoBusy = false;
+  _todoSync();
+  _todoReadNext();
+}
+/** The reading itself, with nothing on the screen: the box as the app would start it, made true, read, and its doubted
+    lines looked at again, as a scan does. @param {any} item */
+async function _todoRead(item) {
+  const c = cafes.find(x => x.id === item.cafe),
+    file = await _todoPhoto(item.id);
+  if (!c || !file) return;
+  const ctx = _scanCtx({ c: c, code: _scanCode(c) });
+  const bmp = await createImageBitmap(file);
+  const w = bmp.width,
+    h = bmp.height,
+    box = _scanStartBox(_scanFind(bmp), w, h);
+  bmp.close();
+  /** @param {number[][]} q */
+  const px = q => q.map(p => [p[0] * w, p[1] * h]);
+  const made = await _scanPrep(file, px(box.quad), box.found ? px(box.found) : null);
+  URL.revokeObjectURL(made.url);
+  URL.revokeObjectURL(made.orig);
+  const ctl = new AbortController();
+  const res = await _scanMake(made.image, ctl.signal, ctx);
+  try {
+    await _scanCloser(file, made.quad || px(box.quad), res, ctx, ctl.signal);
+  } catch (e) {
+    warn("scan.js todo closer", e);
+  }
+  /* let go while it was being read */
+  if (!_todo.includes(item)) return;
+  item.res = JSON.parse(JSON.stringify(res));
+  item.state = "read";
+  await _todoPut(item);
+}
+/** When a receipt was photographed, said shortly. @param {any} item */
+function _todoWhen(item) {
+  const d = new Date(item.at),
+    day = statDayKey(d);
+  return (day === localToday() ? "Today" : _noteDay(day)) + ", " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+/** What is known of a waiting receipt. @param {any} item */
+function _todoSays(item) {
+  if (item.state !== "read" || !item.res) return _todoBusy && item.tried ? "Reading it…" : "Not read yet";
+  const n = item.res.kind === "receipt" ? item.res.items.length : 0;
+  return n ? n + (n === 1 ? " drink found" : " drinks found") : "Needs a look";
+}
+/** One waiting receipt, as a row with its Finish. @param {any} item @param {boolean} named with its cafe's name, for the list of them all */
+function _todoRow(item, named) {
+  const c = cafes.find(x => x.id === item.cafe);
+  return (
+    '<div class="todoitem"><span class="todoic" aria-hidden="true">' + ico("camera") + '</span><span class="todotx"><b>' +
+    esc(named ? (c ? c.name : "A cafe no longer on your list") : "Receipt to finish") + "</b><small>" + esc(_todoSays(item) + " · " + _todoWhen(item)) + "</small></span>" +
+    (c ? '<button type="button" class="btn todogo" data-id="' + esc(item.id) + '"' + act("todoFinish", ["$data.id"]) + ">Finish</button>" : "") +
+    '<button type="button" class="todox" aria-label="Discard this receipt" data-id="' + esc(item.id) + '"' + act("todoDrop", ["$data.id"]) + ">" + ico("x") + "</button></div>"
+  );
+}
+/** The cafe's page: its receipts to finish, under its name (detail.js). @param {Cafe} c */
+function todoCard(c) {
+  if (!_todoLoaded) _todoLoad();
+  const at = $("d-todo");
+  if (!at) return;
+  const mine = scanOn() && c ? _todo.filter(t => t.cafe === c.id) : [];
+  at.hidden = !mine.length;
+  at.innerHTML = mine.map(t => _todoRow(t, false)).join("");
+}
+/** Everything that shows what is waiting, drawn again: the open cafe's page, the list's line, and the sheet of them all. */
+function _todoSync() {
+  const c = typeof curId === "string" ? cafes.find(x => x.id === curId) : null;
+  if (c) todoCard(c);
+  const bar = $("todo-bar");
+  if (bar) {
+    const n = scanOn() ? _todo.length : 0;
+    bar.hidden = !n;
+    bar.innerHTML = n ? ico("camera") + "<span>" + n + (n === 1 ? " receipt to finish" : " receipts to finish") + "</span>" : "";
+  }
+  const all = $("todo-all");
+  if (all) all.innerHTML = _todo.map(t => _todoRow(t, true)).join("") || '<p class="statnote">Nothing waiting.</p>';
+}
+/** Every receipt that is waiting, from the list's line. */
+function todoOpen() {
+  if (!_todo.length) return;
+  openSheet(
+    '<span class="dngrab" aria-hidden="true"></span><div class="qctop"><div class="dnhead"><h2 id="dns-title">Receipts to finish</h2><p>Photos you took at the counter. They stay on this phone.</p></div>' + _scanClose() + "</div>" +
+      '<div class="todo" id="todo-all"></div>'
+  );
+  _todoSync();
+}
+/** Finish: the drinks the reading found, at once if it has been read. @param {string} id */
+async function todoFinish(id) {
+  const item = _todo.find(t => t.id === id);
+  if (!item || !scanOn()) return;
+  const c = cafes.find(x => x.id === item.cafe),
+    file = c ? await _todoPhoto(id) : null;
+  if (!c || !file) {
+    toast(c ? "That photo is gone." : "That cafe is no longer on your list.");
+    if (c) todoDrop(id, true);
+    return;
+  }
+  if (!$("dnsheet").hidden) {
+    _sheetOnClose = null;
+    closeSheet();
+  }
+  if (curId !== c.id || app.dataset.view !== "detail") openDetail(c.id);
+  _snapFor = "";
+  _scanRun(file, item);
+}
+/** Lets a waiting receipt go, photo and all. @param {string} id @param {boolean} [sure] without asking */
+async function todoDrop(id, sure) {
+  if (!_todo.some(t => t.id === id)) return;
+  if (!sure && !confirm("Discard this receipt photo? Nothing has been logged from it.")) return;
+  _todo = _todo.filter(t => t.id !== id);
+  /* off the page at once: the photo's going from the phone takes a moment longer, and the card must not wait for it */
+  _todoSync();
+  try {
+    const store = await caches.open(TODO_CACHE);
+    await store.delete("__todo/" + id + ".photo");
+    await store.delete("__todo/" + id + ".json");
+    if (!_todo.length && !(await store.keys()).length) await caches.delete(TODO_CACHE);
+  } catch (e) {
+    warn("scan.js todo drop", e);
+  }
+  _todoSync();
+  if (!_todo.length && $("todo-all")) closeSheet();
+}
+/** Every drink ticked on a finished receipt, logged at once: each as the quick cup would have filled it in, from the
+    receipt and, for a drink you have had here, the last time. @param {any} run @param {any[]} ticked */
+function _todoLogAll(run, ticked) {
+  const c = run.c,
+    item = run.todo,
+    day = run.date || localToday();
+  if (!c) return;
+  ticked.forEach(function (x) {
+    const opts = /** @type {any} */ ({});
+    ["size", "sweet", "ice", "milk"].forEach(function (k) {
+      if (x[k]) opts[k] = x[k];
+    });
+    const src = _qcSpec(c, x.n, { scan: { opts: opts } }),
+      code = String(src.pc || ccyFor(c)).toUpperCase();
+    const amount = x.price != null && !run.other ? x.price.toFixed(ccyMeta(code).dec) : "";
+    const cup = /** @type {any} */ (Object.assign({ id: uid(), date: day }, priceFields(amount, code, 0, day)));
+    if (!cup.p) delete cup.p;
+    ["size", "sweet", "ice", "milk"].forEach(function (k) {
+      if (src[k]) cup[k] = src[k];
+    });
+    qcPut(c, x.n, cup);
+  });
+  saveCafe(c.id);
+  _scanStop();
+  _scanPicFree();
+  _sheetOnClose = null;
+  closeSheet();
+  try {
+    renderMarkers();
+    renderList();
+  } catch (e) {
+    warn("scan.js todo log", e);
+  }
+  toast("Logged " + ticked.length + (ticked.length === 1 ? " cup" : " cups"));
+  if (item) todoDrop(item.id, true);
+  openDetail(c.id);
+}
 /** @param {HTMLInputElement} el */
 function scanPicked(el) {
-  const file = el.files && el.files[0];
-  if (file) _scanRun(file);
+  /* kept for later only if it was asked for on the page of the cafe that is still open: a camera that was closed
+     without a photo leaves the asking behind, and the next photo may be one to read now */
+  const file = el.files && el.files[0],
+    keep = _snapFor && _snapFor === curId && app.dataset.view === "detail" ? _snapFor : "";
+  _snapFor = "";
+  if (!file) return;
+  if (keep) _todoAdd(file, keep);
+  else _scanRun(file);
 }
 /** Lets go of a reading's pictures: the part that was read, cleaned and as it was, and the photo under the box. @param {any} run */
 function _scanFree(run) {
@@ -1117,8 +1412,9 @@ function _scanWait(title) {
   );
 }
 /** A photo, from the file box or shared to the app, as far as its box (v135): nothing is read until you say which part
-    of it is the receipt. @param {Blob} file */
-async function _scanRun(file) {
+    of it is the receipt. @param {Blob} file
+    @param {any} [todo] a receipt kept to finish later (v144): read as the app boxes it, with no stop at the box */
+async function _scanRun(file, todo) {
   _scanStop();
   _scanPicFree();
   const run = _scanNew();
@@ -1147,23 +1443,21 @@ async function _scanRun(file) {
        once it is kept inside, a little in from the photo's edges */
     /** @type {any} */
     const pic = { file: file, w: w, h: h, looks: looks, url: URL.createObjectURL(blob), guess: false, read: "", quad: [[CROP_START, CROP_START], [1 - CROP_START, CROP_START], [1 - CROP_START, 1 - CROP_START], [CROP_START, 1 - CROP_START]] };
-    if (f) {
-      /* the straight box that holds what was found (v142): its lean is taken out when it is read, not by the box */
-      const fc = foundCorners(f).map(p => [Math.min(1, Math.max(0, p[0] / w)), Math.min(1, Math.max(0, p[1] / h))]);
-      const fx = fc.map(p => p[0]),
-        fy = fc.map(p => p[1]);
-      const q = [[Math.min(...fx), Math.min(...fy)], [Math.max(...fx), Math.min(...fy)], [Math.max(...fx), Math.max(...fy)], [Math.min(...fx), Math.max(...fy)]];
-      if (_scanQuadOk(pic, q)) {
-        pic.quad = q;
-        pic.guess = true;
-        /* the receipt as it was found, leaning as it leans, and the straight box it was given: a box left where it
-           started is read from the first, as it was before the box was straight */
-        pic.found = fc;
-        pic.start = q.map(p => p.slice());
-      }
+    const box = _scanStartBox(f, w, h);
+    if (box.found) {
+      pic.quad = box.quad;
+      pic.guess = true;
+      /* the receipt as it was found, leaning as it leans, and the straight box it was given: a box left where it
+         started is read from the first, as it was before the box was straight */
+      pic.found = box.found;
+      pic.start = box.quad.map(p => p.slice());
     }
     run.pic = pic;
-    _scanCrop(run);
+    run.todo = todo || null;
+    /* a receipt kept to finish later is read as the app boxes it, with no stop at the box (v144); Adjust crop, on the
+       list, is the way back to it */
+    if (todo) _scanRead(run, pic.quad);
+    else _scanCrop(run);
   } catch (e) {
     if (_scan !== run) return;
     warn("scan.js", e);
@@ -1217,7 +1511,9 @@ async function _scanRead(run, quad) {
     if (ctl.signal.aborted) throw new DOMException("stopped", "AbortError");
     /* the box in the photo's pixels, or the whole photo's corners */
     const corners = made.quad || [[0, 0], [pic.w, 0], [pic.w, pic.h], [0, pic.h]];
-    const made2 = _scanMake(made.image, ctl.signal, _scanCtx(run), say).then(async function (r) {
+    /* a receipt kept to finish later was read when it was kept, from this same box: that reading stands (v144) */
+    const kept = run.todo && run.todo.res && untouched ? JSON.parse(JSON.stringify(run.todo.res)) : null;
+    const made2 = kept ? Promise.resolve(kept) : _scanMake(made.image, ctl.signal, _scanCtx(run), say).then(async function (r) {
       try {
         await _scanCloser(pic.file, corners, r, _scanCtx(run), ctl.signal, say);
       } catch (e) {
@@ -1271,6 +1567,8 @@ function _scanClose() {
 }
 /** @param {string} html */
 function _scanShow(html) {
+  /* a scan on the screen is being read now: a photo taken from here is for it, not one to keep for later */
+  _snapFor = "";
   $("dns-panel").innerHTML = html;
   const t = $("dns-title");
   if (t) {
@@ -1330,7 +1628,8 @@ function scanPicHide() {
 }
 /** @param {any} run @param {any} res what parseReceipt made of the text */
 function _scanRoute(run, res) {
-  run.date = res.date;
+  /* a receipt finished later with no date printed on it was had the day it was photographed, not the day it is finished */
+  run.date = res.date || (run.todo ? statDayKey(new Date(run.todo.at)) : null);
   run.other = res.other;
   if (res.kind === "unreadable") {
     if (_scanLinesOf(run).length) _scanLines(run, false);
@@ -1583,6 +1882,7 @@ function scanLog() {
   const ticked = _scan.items.filter(x => x.on && x.n.trim()).map(x => Object.assign({}, x, { n: x.n.trim() }));
   if (!ticked.length) return;
   if (_scan.form) _scanFill(_scan, ticked);
+  else if (_scan.todo) _todoLogAll(_scan, ticked);
   else _scanCups(ticked, 0, _scan.date, _scan.other);
 }
 /** The quick cup, filled in with one row of the receipt; saving it brings up the next (form.js, qcSave).
@@ -1629,3 +1929,7 @@ function _scanCups(rows, i, date, other) {
   $("dns-panel").scrollTop = 0;
   _qcFocus();
 }
+/* what is waiting to be finished, looked for a moment after the app starts (v144) */
+setTimeout(function () {
+  _todoLoad();
+}, 1200);
