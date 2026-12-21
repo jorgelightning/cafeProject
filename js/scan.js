@@ -408,6 +408,7 @@ function _scanSmall(pic) {
    thresholds were measured at. The box then asks only which pieces it holds, so what it says can follow a corner. */
 const LOOK_LONG = 1650;
 const LOOK_INSIDE = 0.9; /* of the box, about its middle: a piece on its very edge may be the table */
+const LOOK_TINT = 0.3; /* a piece whose paper is this far from grey is coloured: a button, a table, and not paper in shadow */
 const LOOK_SIDE = 128;
 const LOOK_ACROSS = 8;
 const LOOK_DOWN_MOST = 12;
@@ -432,7 +433,19 @@ function _scanLooks(bmp) {
         g.drawImage(bmp, Math.round(x * bmp.width - from / 2), Math.round(y * bmp.height - from / 2), from, from, 0, 0, side, side);
         const d = g.getImageData(0, 0, side, side).data;
         for (let p = 0, k = 0; k < Y.length; p += 4, k++) Y[k] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
-        out.push(Object.assign({ x: x, y: y }, patchLook(Y, side, side)));
+        const look = patchLook(Y, side, side);
+        /* the colour of its paper: of the pixels about as bright as the paper is */
+        let r = 0,
+          gr = 0,
+          bl = 0;
+        for (let p = 0, k = 0; k < Y.length; p += 4, k++)
+          if (Y[k] >= look.paper - 8) {
+            r += d[p];
+            gr += d[p + 1];
+            bl += d[p + 2];
+          }
+        const most = Math.max(r, gr, bl);
+        out.push(Object.assign({ x: x, y: y, tint: most > 0 && (most - Math.min(r, gr, bl)) / most > LOOK_TINT }, look));
       }
     return out;
   } catch (e) {
@@ -488,13 +501,13 @@ function _scanQuadPx(pic, q) {
 function _scanQuadOk(pic, q) {
   return quadOk(_scanQuadPx(pic, q), CROP_LEAST * Math.min(pic.w, pic.h));
 }
-/** Where's the receipt? Your photo with a box over it, a corner to drag at each of its corners (v135). Nothing is read
-    until you say which part. @param {any} run */
+/** Where's the receipt? Your photo with a straight box over it, a corner to drag at each of its corners (v135; straight
+    since v142). Nothing is read until you say which part. @param {any} run */
 function _scanCrop(run) {
   const pic = run.pic;
   _scanShow(
     '<span class="dngrab" aria-hidden="true"></span><div class="qctop"><div class="dnhead"><h2 id="dns-title">Where’s the receipt?</h2><p>' +
-      (pic.guess ? "Drag the corners until the box fits it." : "Drag the corners onto the receipt’s corners.") + "</p></div>" + _scanClose() + "</div>" +
+      (pic.guess ? "Drag a corner until the box holds it." : "Drag a corner until the box holds the receipt.") + "</p></div>" + _scanClose() + "</div>" +
       '<div class="scancropwrap"><div class="scancrop" id="scan-crop"><img id="scan-cropimg" src="' + esc(pic.url) + '" alt="Your photo" draggable="false">' +
       '<svg class="scanquad" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path id="scan-shade" fill-rule="evenodd"/><polygon id="scan-edge"/></svg>' +
       ["Top left", "Top right", "Bottom right", "Bottom left"].map((n, i) => '<button type="button" class="scanhd" data-i="' + i + '" aria-label="' + n + ' corner"></button>').join("") +
@@ -570,13 +583,22 @@ function _scanCropDraw() {
     acts.innerHTML = _scanCropActs(why);
   }
 }
-/** One corner goes where it is put, inside the photo. The move is taken only while the box is still a box, so a corner
-    cannot be dragged past its neighbours or the box closed up. @param {number} i @param {number} x @param {number} y */
+/** One corner goes where it is put, inside the photo, and the box stays straight: until v142 each corner moved alone,
+    and the owner found himself forever evening out its left and right sides ("can it just be straight?"). The move is
+    taken only while the box is still a box, so a corner cannot be dragged past its neighbours or the box closed up.
+    @param {number} i @param {number} x @param {number} y */
 function _scanCropMove(i, x, y) {
   const pic = _scan && _scan.pic;
   if (!pic) return;
   const next = pic.quad.map(/** @param {number[]} p */ p => p.slice());
-  next[i] = [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))];
+  const nx = Math.min(1, Math.max(0, x)),
+    ny = Math.min(1, Math.max(0, y));
+  /* The box stays a straight box (v142): a corner takes with it the two sides it joins, so the corner beside it keeps
+     level with it and the one above or below keeps in line. The corners run top left, top right, bottom right, bottom
+     left: i ^ 1 is the one beside, 3 - i the one above or below. */
+  next[i] = [nx, ny];
+  next[i ^ 1][1] = ny;
+  next[3 - i][0] = nx;
   if (!_scanQuadOk(pic, next)) return;
   pic.quad = next;
   _scanCropDraw();
@@ -771,12 +793,13 @@ function _scanFlat(bmp, quad) {
     js/lib/crop.js; before v136 its contrast was only stretched), that same picture to show (url), and the part as it was
     in the photo (orig). Drawing it on a canvas also turns it upright.
     With a box it is the part of the photo inside it, pulled flat (v135); with none, the whole photo.
-    @param {Blob} file @param {number[][]|null} [quad] in the photo's pixels @returns {Promise<{image: HTMLCanvasElement, url: string, orig: string}>} */
-async function _scanPrep(file, quad) {
+    @param {Blob} file @param {number[][]|null} [quad] in the photo's pixels @param {number[][]|null} [hint] the receipt as found, for a box left untouched @returns {Promise<{image: HTMLCanvasElement, url: string, orig: string, quad: number[][]|null, how: string}>} */
+async function _scanPrep(file, quad, hint) {
   const bmp = await createImageBitmap(file);
   /** @type {HTMLCanvasElement} */
   let cv;
-  if (quad) cv = _scanFlat(bmp, quad);
+  const made = quad ? _scanTrue(bmp, quad, hint) : null;
+  if (made) cv = _scanFlat(bmp, made.quad);
   else {
     const k = Math.min(1, SCAN_SIDE / Math.max(bmp.width, bmp.height));
     cv = document.createElement("canvas");
@@ -795,7 +818,81 @@ async function _scanPrep(file, quad) {
   g.putImageData(px, 0, 0);
   const after = await jpeg(0.8);
   if (!after) throw new Error("no image");
-  return { image: cv, url: URL.createObjectURL(after), orig: URL.createObjectURL(before) };
+  return { image: cv, url: URL.createObjectURL(after), orig: URL.createObjectURL(before), quad: made ? made.quad : null, how: made ? made.how : "whole" };
+}
+/* The straight box, made true before it is read (v142). The box is a plain upright rectangle, and what is in it seldom
+   is. Two ways of putting that right are tried on a small copy, and the one that leaves the print in the cleaner rows
+   is used on the photo itself, which is so resampled only once:
+   - turned level: the lean of the print is measured (skewOf, js/lib/crop.js) and the box turned by it about its middle.
+     A lean under LEVEL_LEAST is left alone, since turning a picture softens it;
+   - its own corners: a screen in its dark frame has four corners that can be found (findEdges), and pulling those
+     square takes out the slant no turning can, as the four free corners used to. Found corners are believed only
+     when the print is plainly in cleaner rows for them (TRUE_GAIN): on a crumpled or half-shadowed paper the bright
+     patch has corners too, and they are not the paper's.
+   A box left exactly where the app started it is not a box anyone drew: it only holds the receipt the app found,
+   which leans as it leans. Read as drawn it was bigger than the box of v141, and with the owner's six photos left
+   untouched two receipts read worse for it. So an untouched box is read from the receipt as found (hint), unless
+   found corners are plainly better still.
+   A box that is not upright was placed corner by corner, and is taken as it is. */
+const TRUE_SIDE = 480;
+const LEVEL_LEAST = 0.6;
+const TRUE_GAIN = 1.1;
+/** @param {ImageBitmap} bmp @param {number[][]} quad the box in the photo's pixels
+    @param {number[][]|null} [hint] the receipt as the app found it, when the box is still where the app put it
+    @returns {{quad: number[][], how: string}} the box to pull flat, and how it was come by */
+function _scanTrue(bmp, quad, hint) {
+  const upright = Math.abs(quad[0][1] - quad[1][1]) < 1 && Math.abs(quad[1][0] - quad[2][0]) < 1 && Math.abs(quad[2][1] - quad[3][1]) < 1 && Math.abs(quad[3][0] - quad[0][0]) < 1;
+  if (!upright) return { quad: quad, how: "corners" };
+  try {
+    const x0 = Math.max(0, quad[0][0]),
+      y0 = Math.max(0, quad[0][1]),
+      bw = Math.min(bmp.width, quad[2][0]) - x0,
+      bh = Math.min(bmp.height, quad[2][1]) - y0;
+    if (bw < 16 || bh < 16) return { quad: quad, how: "as drawn" };
+    const k = Math.min(1, TRUE_SIDE / Math.max(bw, bh));
+    const cv = document.createElement("canvas");
+    const w = (cv.width = Math.max(16, Math.round(bw * k))),
+      h = (cv.height = Math.max(16, Math.round(bh * k)));
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(bmp, x0, y0, bw, bh, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    /** @param {Uint8ClampedArray} px */
+    const grey = function (px) {
+      const Y = new Uint8Array(w * h);
+      for (let p = 0, i = 0; i < Y.length; p += 4, i++) Y[i] = (px[p] * 77 + px[p + 1] * 150 + px[p + 2] * 29) >> 8;
+      return Y;
+    };
+    const Y = grey(d);
+    /* in the small copy's own pixels */
+    const drawn = [[0, 0], [w, 0], [w, h], [0, h]];
+    const lean = skewOf(Y, w, h),
+      a = (lean * Math.PI) / 180,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    /* the turned box is grown to hold all of the one drawn, so nothing boxed is cut off at its sides by the turn */
+    const gx = (w * c + h * Math.abs(s)) / w,
+      gy = (w * Math.abs(s) + h * c) / h;
+    let best = Math.abs(lean) < LEVEL_LEAST ? drawn : drawn.map(p => [w / 2 + (p[0] - w / 2) * gx * c - (p[1] - h / 2) * gy * s, h / 2 + (p[0] - w / 2) * gx * s + (p[1] - h / 2) * gy * c]),
+      how = best === drawn ? "as drawn" : "levelled";
+    if (hint) {
+      best = hint.map(p => [((p[0] - x0) * w) / bw, ((p[1] - y0) * h) / bh]);
+      how = "found";
+    }
+    const edges = findEdges({ Y: Y, w: w, h: h });
+    if (edges) {
+      /** @param {number[][]} q */
+      const rows = q => rowsOf(grey(flatten(d, w, h, /** @type {any} */ (q), w, h)), w, h);
+      if (rows(edges) > rows(best) * TRUE_GAIN) {
+        best = edges;
+        how = "edges";
+      }
+    }
+    return { quad: best === drawn ? quad : how === "found" && hint ? hint : best.map(p => [x0 + (p[0] * bw) / w, y0 + (p[1] * bh) / h]), how: how };
+  } catch (e) {
+    warn("scan.js true", e);
+    return { quad: quad, how: "as drawn" };
+  }
 }
 /** A copy with its lighting evened out, for a photo the first read got nothing from. Each pixel is compared with the area
     around it, so a shadow across the paper or a dark table around it cannot pull faint print under the reader's one
@@ -1020,10 +1117,18 @@ async function _scanRun(file) {
     /** @type {any} */
     const pic = { file: file, w: w, h: h, looks: looks, url: URL.createObjectURL(blob), guess: false, read: "", quad: [[CROP_START, CROP_START], [1 - CROP_START, CROP_START], [1 - CROP_START, 1 - CROP_START], [CROP_START, 1 - CROP_START]] };
     if (f) {
-      const q = foundCorners(f).map(p => [Math.min(1, Math.max(0, p[0] / w)), Math.min(1, Math.max(0, p[1] / h))]);
+      /* the straight box that holds what was found (v142): its lean is taken out when it is read, not by the box */
+      const fc = foundCorners(f).map(p => [Math.min(1, Math.max(0, p[0] / w)), Math.min(1, Math.max(0, p[1] / h))]);
+      const fx = fc.map(p => p[0]),
+        fy = fc.map(p => p[1]);
+      const q = [[Math.min(...fx), Math.min(...fy)], [Math.max(...fx), Math.min(...fy)], [Math.max(...fx), Math.max(...fy)], [Math.min(...fx), Math.max(...fy)]];
       if (_scanQuadOk(pic, q)) {
         pic.quad = q;
         pic.guess = true;
+        /* the receipt as it was found, leaning as it leans, and the straight box it was given: a box left where it
+           started is read from the first, as it was before the box was straight */
+        pic.found = fc;
+        pic.start = q.map(p => p.slice());
       }
     }
     run.pic = pic;
@@ -1049,7 +1154,9 @@ async function _scanRead(run, quad) {
   _scanWait("Reading your receipt…");
   const timer = setTimeout(() => ctl.abort(), SCAN_WAIT_MS);
   try {
-    const made = await _scanPrep(pic.file, quad ? _scanQuadPx(pic, quad) : null);
+    /* still exactly where the app put it: read from the receipt as found */
+    const untouched = !!quad && !!pic.found && !!pic.start && JSON.stringify(quad) === JSON.stringify(pic.start);
+    const made = await _scanPrep(pic.file, quad ? _scanQuadPx(pic, quad) : null, untouched ? _scanQuadPx(pic, pic.found) : null);
     if (_scan !== run) {
       URL.revokeObjectURL(made.url);
       URL.revokeObjectURL(made.orig);
@@ -1058,6 +1165,7 @@ async function _scanRead(run, quad) {
     new Set([run.url, run.orig]).forEach(u => u && URL.revokeObjectURL(u));
     run.url = made.url;
     run.orig = made.orig;
+    run.how = made.how;
     run.pw = made.image.width;
     run.ph = made.image.height;
     run.show = "clean";
@@ -1077,7 +1185,7 @@ async function _scanRead(run, quad) {
     };
     if (ctl.signal.aborted) throw new DOMException("stopped", "AbortError");
     /* the box in the photo's pixels, or the whole photo's corners */
-    const corners = quad ? _scanQuadPx(pic, quad) : [[0, 0], [pic.w, 0], [pic.w, pic.h], [0, pic.h]];
+    const corners = made.quad || [[0, 0], [pic.w, 0], [pic.w, pic.h], [0, pic.h]];
     const made2 = _scanMake(made.image, ctl.signal, _scanCtx(run), say).then(async function (r) {
       try {
         await _scanCloser(pic.file, corners, r, _scanCtx(run), ctl.signal, say);
@@ -1342,6 +1450,8 @@ async function scanKeep() {
       app: v ? "v" + v[1] : "",
       photo: pic.w + "x" + pic.h,
       box: pic.read === "all" ? "whole photo" : pic.quad,
+      /* how the box was made true before it was read (v142): "levelled", "edges", or "as drawn" */
+      made: run.how || "",
       read: run.text || "",
       unsure: run.doubt || [],
       drinks: run.items.map(/** @param {any} x */ x => ({ name: x.n, price: x.price, ticked: x.on, printed: x.printed })),

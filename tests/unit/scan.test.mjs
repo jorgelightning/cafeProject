@@ -265,3 +265,14 @@ test("itemLines: each drink is found on the line it was read from", () => {
   assert.deepEqual(itemLines([{ printed: "Cold Brew", price: 6.25 }, { printed: "", price: 4 }], rows(["Thank you", "Total 6.25"])), [-1, -1], "a drink on no line has no place, and nor has one with nothing printed");
   assert.deepEqual(itemLines([{ printed: "Cortado", price: 6.5 }], []), [-1], "and a reader that gave no lines places nothing");
 });
+
+test("a till's screen: the drink's picture is not a count, and a clipped subtotal is not a drink (v142)", () => {
+  let r = read(["My Order", "2 Cortado ¢ Edititem {J Remove —S)piidn $6.50", "Subtotal (1 item) $6.50", "Taxes $0.00", "Total $6.50"]);
+  assert.deepEqual(r.items.map(x => [x.n, x.price]), [["Cortado", 6.5]], "the reader makes a digit of the picture beside the drink: on a line with the screen's own buttons it is dropped, not taken for two cups at half the price");
+  r = read(["My Order", "2 x Cortado Edit item Remove $13.00", "Total $13.00"]);
+  assert.deepEqual(r.items.map(x => [x.n, x.price]), [["Cortado", 6.5], ["Cortado", 6.5]], "a count that is written as one, 2 x, still counts there");
+  r = read(["SAMPLE CAFE", "2 Cortado 13.00", "TOTAL 13.00"]);
+  assert.deepEqual(r.items.map(x => [x.n, x.price]), [["Cortado", 6.5], ["Cortado", 6.5]], "and on paper a bare number in front is the count it always was");
+  r = read(["SAMPLE CAFE", "Hot Hojicha L $7.50", "ptotal $7.50", "ubtotal $7.50", "SF Tax $0.65", "Total $8.15"], { known: ["Hojicha latte"] });
+  assert.deepEqual(names(r), ["Hojicha latte"], "a subtotal that lost its first letters at the box's edge is still a subtotal, and no drink");
+});

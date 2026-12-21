@@ -653,6 +653,7 @@ const PRINT_RANGE = 8; /* paper and print at least this far apart, */
 const PRINT_INK = 0.08; /* …and this much of the paper's brightness, or there is no print in the piece */
 const PRINT_LEAST = 0.02; /* of the piece off the paper: less is a speck */
 const PRINT_MOST = 0.45; /* more is a dark thing, not print */
+const PRINT_MARKS = 1.5; /* dark marks met by a line across the piece, on average: one is an edge, not print */
 const STEEP = 0.99; /* the steps this many of the others are gentler than */
 const PIECES_LEAST = 4; /* pieces with print in the box, under which nothing is said */
 const BEST = 0.75; /* blur is judged by the box's better pieces: a crease or a blank patch is not blur */
@@ -693,8 +694,17 @@ export function patchLook(Y, w, h) {
   let off = 0;
   for (let v = 0; v < paper - OFF * range; v++) off += hist[v];
   const share = n ? off / n : 0;
+  /* Print is many small dark marks. The edge of a screen's frame against a wall is one long one, and passed for print
+     on paper in shadow: the owner's till screen, read rightly, was warned of for it (v142). So the marks are counted:
+     how many times a line across the piece, or down it, goes from paper into ink, on average. */
+  const half = paper - range / 2;
+  let across = 0,
+    down = 0;
+  for (let y = 0; y < h; y++) for (let x = 1, i = y * w + 1; x < w; x++, i++) if (Y[i] < half && Y[i - 1] >= half) across++;
+  for (let x = 0; x < w; x++) for (let y = 1, i = w + x; y < h; y++, i += w) if (Y[i] < half && Y[i - w] >= half) down++;
+  const marks = Math.max(h ? across / h : 0, w ? down / w : 0);
   return {
-    text: range >= PRINT_RANGE && ink >= PRINT_INK && share >= PRINT_LEAST && share <= PRINT_MOST,
+    text: range >= PRINT_RANGE && ink >= PRINT_INK && share >= PRINT_LEAST && share <= PRINT_MOST && marks >= PRINT_MARKS,
     paper: paper,
     ink: ink,
     crisp: range > 0 ? Math.min(1, at(steps, STEEP, (w - 1) * (h - 1)) / range) : 0,
@@ -702,7 +712,7 @@ export function patchLook(Y, w, h) {
 }
 /** What is wrong with the part of a photo that is to be read, if anything, from its pieces (patchLook): "blur",
     "shadow", or "" for nothing, or too little print to tell.
-    @param {{text: boolean, paper: number, ink: number, crisp: number}[]} looks the pieces inside the box
+    @param {{text: boolean, paper: number, ink: number, crisp: number, tint?: boolean}[]} looks the pieces inside the box
     @returns {{why: string, n: number, crisp: number, ink: number, even: number}} */
 export function photoCheck(looks) {
   const t = (looks || []).filter(l => l && l.text);
@@ -711,9 +721,223 @@ export function photoCheck(looks) {
   const at = (a, share) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(share * a.length))];
   const crisp = at(t.map(l => l.crisp), BEST),
     ink = at(t.map(l => l.ink), BEST),
-    papers = t.map(l => l.paper),
-    even = at(papers, 0.9) ? at(papers, 0.1) / at(papers, 0.9) : 1;
+    /* A shadow is paper gone dark. A red button on a screen, or the wood of a table at the box's edge, is dark too and
+       has print or grain on it: the owner's till screen, read rightly, was warned of for its red bar. So pieces whose
+       paper is coloured (tint, set where the pieces are cut) are left out of this one. */
+    papers = t.filter(l => !l.tint).map(l => l.paper),
+    even = papers.length >= PIECES_LEAST && at(papers, 0.9) ? at(papers, 0.1) / at(papers, 0.9) : 1;
   return { why: crisp < BLUR_BELOW ? "blur" : even < SHADE_BELOW ? "shadow" : "", n: t.length, crisp: crisp, ink: ink, even: even };
 }
 
-if (typeof window !== "undefined") Object.assign(window, { CROP_SMALL, CROP_MID, findReceipt, findStart, foundCorners, quadOk, quadSize, flatten, readable, quadPoint, quadBand, patchLook, photoCheck });
+/* ---- which way the print runs, so a straight box can be read level (v142) ---- */
+
+/* The box is a plain upright rectangle now, and a receipt is seldom held dead level in it. Four free corners used to
+   take the lean out without anyone meaning them to: on the owner's six photos an upright box round the same receipts
+   found 5 drinks of 9 where the corners found 8. So the lean is measured from the print itself. Print is rows of ink
+   with clear paper between them: tally the ink by row along the right slope and the tallies are peaks and gaps; along
+   any other slope they smear into each other. The slope whose tallies are most uneven is the print's. */
+const SKEW_MOST = 15; /* degrees either way: beyond this it is not a lean but a photo taken sideways */
+const SKEW_INK = 0.82; /* this much of the brightness around it, or less, is ink… */
+const SKEW_INK_LEAST = 12; /* …and at least this much darker */
+const SKEW_POINTS = 150; /* fewer points of ink than this say nothing */
+const SKEW_SURE = 1.12; /* the best slope must beat the usual one by this much, or there is no telling */
+/** Where the ink is in a picture, measured from its middle: what is darker than the paper around it, so a dark table in
+    the box counts for nothing. @param {Uint8Array|Uint8ClampedArray} Y @param {number} w @param {number} h */
+function inkOf(Y, w, h) {
+  const sum = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let run = 0;
+    for (let x = 0; x < w; x++) {
+      run += Y[y * w + x];
+      sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + run;
+    }
+  }
+  const r = Math.max(2, Math.round(Math.max(w, h) / 40)),
+    xs = [],
+    ys = [];
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r),
+      y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r),
+        x1 = Math.min(w, x + r + 1);
+      const mean = (sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      const v = Y[y * w + x];
+      if (v < mean * SKEW_INK && mean - v > SKEW_INK_LEAST) {
+        xs.push(x - w / 2);
+        ys.push(y - h / 2);
+      }
+    }
+  }
+  return { xs: xs, ys: ys, size: Math.ceil(Math.hypot(w, h)) + 2 };
+}
+/** How uneven the tallies of ink by row are, with rows taken along a slope: 1 when the ink is spread evenly over all
+    the rows, and more the more it keeps to some of them. @param {{xs: number[], ys: number[], size: number}} ink @param {number} deg */
+function unevenAt(ink, deg) {
+  const a = (deg * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a),
+    rows = new Float64Array(ink.size);
+  for (let i = 0; i < ink.xs.length; i++) rows[Math.round(ink.ys[i] * c - ink.xs[i] * s + ink.size / 2)]++;
+  let t = 0;
+  for (let i = 0; i < ink.size; i++) t += rows[i] * rows[i];
+  return (t * ink.size) / (ink.xs.length * ink.xs.length);
+}
+/** How far the print in a picture leans from level, in degrees: positive when its lines run downhill to the right.
+    0 when it is level, or when there is too little print to tell.
+    @param {Uint8Array|Uint8ClampedArray} Y the picture's brightness, a number a pixel @param {number} w @param {number} h */
+export function skewOf(Y, w, h) {
+  const ink = inkOf(Y, w, h);
+  if (ink.xs.length < SKEW_POINTS) return 0;
+  let best = 0,
+    top = -1,
+    all = 0,
+    n = 0;
+  for (let d = -SKEW_MOST; d <= SKEW_MOST; d++) {
+    const u = unevenAt(ink, d);
+    all += u;
+    n++;
+    if (u > top) {
+      top = u;
+      best = d;
+    }
+  }
+  if (top < (all / n) * SKEW_SURE) return 0;
+  let fine = best;
+  for (let d = best - 0.75; d <= best + 0.76; d += 0.25) {
+    const u = unevenAt(ink, d);
+    if (u > top) {
+      top = u;
+      fine = d;
+    }
+  }
+  return Math.abs(fine) >= SKEW_MOST ? 0 : fine;
+}
+/** How well the print in a picture keeps to level rows: 1 for ink spread evenly down it, more for ink in rows with
+    clear paper between. Two ways of pulling the same box flat are told apart by it: the truer one has the cleaner
+    rows. 0 with too little print to tell. @param {Uint8Array|Uint8ClampedArray} Y @param {number} w @param {number} h */
+export function rowsOf(Y, w, h) {
+  const ink = inkOf(Y, w, h);
+  return ink.xs.length < SKEW_POINTS ? 0 : unevenAt(ink, 0);
+}
+
+/* A screen photographed from one side is not only leaning: its far edge is shorter than its near one, and no turning
+   makes its lines level. Its own four corners have to be found. Inside the box that is easy to ask for, because the
+   screen is the one bright thing that fills most of it, in a dark frame. The bright patch is found as findReceipt
+   finds paper; its corners are the points of it that reach furthest toward each corner of the picture; and they are
+   believed only if the patch really is the four-sided shape they make, which a screen is and a hand-held, crumpled
+   or half-shadowed paper is not. Those are levelled by their print instead (skewOf). */
+const EDGES_AREA = 0.3; /* of the picture: a bright thing smaller than this is not what was boxed */
+const EDGES_FIT = 0.92; /* the patch against the four-sided shape its corners make: this much of the shape is patch, and this much of the patch is in the shape */
+const EDGES_RIM = 0.5; /* of the picture's rim: bright along more than this, and the bright thing is bigger than the box */
+const EDGES_SIDE = 0.35; /* of the picture's width or height: a side shorter than this, and it is a wedge */
+/** The four corners of the one bright thing that fills most of a picture, clockwise from the top left in the picture's
+    pixels, or null when there is no such thing or it is not plainly four-sided. @param {Grey} g @returns {Quad|null} */
+export function findEdges(g) {
+  const Y = g.Y,
+    w = g.w,
+    h = g.h;
+  if (!(w >= 16 && h >= 16) || Y.length < w * h) return null;
+  const hist = new Uint32Array(256);
+  for (let p = 0; p < w * h; p++) hist[Y[p]]++;
+  const t1 = split(hist, 0),
+    t2 = split(hist, t1 + 1);
+  const cuts = [...new Set([t1, Math.round((t1 + t2) / 2), t2])].filter(t => t > 40 && t < 250);
+  /** @type {{q: Quad, score: number}|null} */
+  let best = null;
+  const stack = new Int32Array(w * h);
+  for (const T of cuts) {
+    let m = new Uint8Array(w * h);
+    for (let p = 0; p < m.length; p++) m[p] = Y[p] > T ? 1 : 0;
+    m = spread(spread(m, w, h, 2, true), w, h, 2, false);
+    m = spread(spread(m, w, h, 2, false), w, h, 2, true);
+    const seen = new Uint8Array(w * h);
+    for (let s = 0; s < m.length; s++) {
+      if (!m[s] || seen[s]) continue;
+      let top = 0;
+      stack[top++] = s;
+      seen[s] = 1;
+      /* each row's first and last pixel of the patch, so print and pictures inside it do not count as holes */
+      const lo = new Int32Array(h).fill(w),
+        hi = new Int32Array(h).fill(-1);
+      let x0 = w,
+        x1 = 0,
+        y0 = h,
+        y1 = 0,
+        n = 0;
+      /** @type {number[]} */
+      const px = [];
+      while (top) {
+        const p = stack[--top];
+        px.push(p);
+        n++;
+        const x = p % w,
+          y = (p - x) / w;
+        if (x < lo[y]) lo[y] = x;
+        if (x > hi[y]) hi[y] = x;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (x > 0 && m[p - 1] && !seen[p - 1]) (seen[p - 1] = 1), (stack[top++] = p - 1);
+        if (x < w - 1 && m[p + 1] && !seen[p + 1]) (seen[p + 1] = 1), (stack[top++] = p + 1);
+        if (y > 0 && m[p - w] && !seen[p - w]) (seen[p - w] = 1), (stack[top++] = p - w);
+        if (y < h - 1 && m[p + w] && !seen[p + w]) (seen[p + w] = 1), (stack[top++] = p + w);
+      }
+      if (n < w * h * EDGES_AREA) continue;
+      /* Along most of the picture's rim it runs on past the box: the box was drawn inside it, and is right as it is.
+         Touching the rim is not enough to say so: a box drawn snug round a slanted screen touches it on all four
+         sides, at its corners. */
+      let rim = 0;
+      for (let x = 0; x < w; x++) rim += m[x] + m[(h - 1) * w + x];
+      for (let y = 1; y < h - 1; y++) rim += m[y * w] + m[y * w + w - 1];
+      if (rim > (w + h - 2) * 2 * EDGES_RIM) continue;
+      const bw = x1 - x0 + 1,
+        bh = y1 - y0 + 1;
+      let filled = 0;
+      for (let y = y0; y <= y1; y++) if (hi[y] >= lo[y]) filled += hi[y] - lo[y] + 1;
+      /* the corners: the points of the patch furthest toward each corner of its own frame */
+      const ends = [Infinity, -Infinity, -Infinity, Infinity],
+        at = [0, 0, 0, 0];
+      for (const p of px) {
+        const x = p % w,
+          y = (p - x) / w,
+          u = (x - x0) / bw,
+          v = (y - y0) / bh;
+        if (u + v < ends[0]) (ends[0] = u + v), (at[0] = p);
+        if (u - v > ends[1]) (ends[1] = u - v), (at[1] = p);
+        if (u + v > ends[2]) (ends[2] = u + v), (at[2] = p);
+        if (u - v < ends[3]) (ends[3] = u - v), (at[3] = p);
+      }
+      const q = /** @type {Quad} */ (at.map(p => [(p % w) + 0.5, (p - (p % w)) / w + 0.5]));
+      let area = 0;
+      for (let i = 0; i < 4; i++) area += q[i][0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * q[i][1];
+      area /= 2;
+      if (area <= 0) continue;
+      /* how much of each row of the patch lies inside the shape */
+      let inside = 0;
+      for (let y = y0; y <= y1; y++) {
+        if (hi[y] < lo[y]) continue;
+        let a = Infinity,
+          b = -Infinity;
+        for (let i = 0; i < 4; i++) {
+          const p = q[i],
+            n = q[(i + 1) % 4];
+          if ((p[1] <= y + 0.5 && n[1] > y + 0.5) || (n[1] <= y + 0.5 && p[1] > y + 0.5)) {
+            const x = p[0] + ((y + 0.5 - p[1]) * (n[0] - p[0])) / (n[1] - p[1]);
+            if (x < a) a = x;
+            if (x > b) b = x;
+          }
+        }
+        inside += Math.max(0, Math.min(hi[y] + 1, b) - Math.max(lo[y], a));
+      }
+      const size = quadSize(q);
+      if (inside < area * EDGES_FIT || inside < filled * EDGES_FIT || size.w < w * EDGES_SIDE || size.h < h * EDGES_SIDE) continue;
+      const score = inside;
+      if (!best || score > best.score) best = { q: q, score: score };
+    }
+  }
+  return best ? best.q : null;
+}
+
+if (typeof window !== "undefined") Object.assign(window, { CROP_SMALL, CROP_MID, findReceipt, findStart, foundCorners, quadOk, quadSize, flatten, readable, quadPoint, quadBand, patchLook, photoCheck, skewOf, rowsOf, findEdges });

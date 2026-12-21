@@ -336,29 +336,34 @@ const { eq, done } = checker();
   await pg.evaluate(() => openQuickCup());
   await shoot(shotFile(), "stay");
   let bx = await box();
-  eq([bx.title, bx.say, bx.buttons, bx.reads, bx.guess], ["Where’s the receipt?", "Drag the corners until the box fits it.", ["Whole photo", "Read this part", "Retake"], 0, true],
+  eq([bx.title, bx.say, bx.buttons, bx.reads, bx.guess], ["Where’s the receipt?", "Drag a corner until the box holds it.", ["Whole photo", "Read this part", "Retake"], 0, true],
      "a photo stops at a box over it, and nothing is read until you say which part is the receipt (v135)");
   eq([bx.on, bx.tap, bx.names, bx.edge, bx.loupe, bx.big, bx.reach, bx.wide], [true, true, ["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"], 8, false, true, true, true],
      "…with a 44px corner to drag at each corner of the box, named, the photo nearly as wide as the phone, and Read this part in reach");
-  eq(far(bx.quad, paper) < 75, true, "…and the box starts on the receipt it found, leaning as it leans, a margin out (" + Math.round(far(bx.quad, paper)) + "px off at most, of 1500)");
+  /* the box is straight (v142): the upright box that just holds the leaning paper is where it should start, a margin out */
+  const hold = (xs => (ys => [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)], [Math.min(...xs), Math.max(...ys)]])(paper.map(p => p[1])))(paper.map(p => p[0]));
+  const straight = q => [q[0][1] - q[1][1], q[1][0] - q[2][0], q[2][1] - q[3][1], q[3][0] - q[0][0]].every(d => Math.abs(d) < 1e-9);
+  eq([straight(bx.quad), far(bx.quad, hold) < 75], [true, true], "…and the box starts straight round the receipt it found, a margin out, though the receipt leans (" + Math.round(far(bx.quad, hold)) + "px off at most, of 1500)");
 
-  /* drag each corner onto the paper's own corner */
+  /* two corners set the whole box: the top left, by way of the paper's own corner for the magnifier to show, and the bottom right */
   const img0 = await pg.evaluate(() => { const r = $("scan-cropimg").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
-  for (let i = 0; i < 4; i++) {
+  for (const i of [0, 2]) {
     const from = await centre(i);
     await pg.mouse.move(from[0] + 6, from[1] - 5);
     await pg.mouse.down();
     await pg.mouse.move(img0[0] + paper[i][0] * img0[2] + 6, img0[1] + paper[i][1] * img0[3] - 5, { steps: 5 });
     if (i === 0) {
+      eq(straight((await box()).quad), true, "a corner dragged takes its two sides with it, so the box is straight all the while (v142)");
       s = await pg.evaluate(() => { const l = $("scan-loupe"), g = l.getContext("2d"), d = g.getImageData(0, 0, l.width, l.height).data; let lit = 0, dark = 0; for (let p = 0; p < d.length; p += 4) { if (d[p] > 200) lit++; else if (d[p] < 80) dark++; }
         const r = l.getBoundingClientRect(), i = $("scan-cropimg").getBoundingClientRect(), h = document.querySelector('.scanhd[data-i="0"]').getBoundingClientRect();
         return { shown: !l.hidden, both: lit > 2000 && dark > 2000, inside: r.left >= i.left && r.right <= i.right && r.top >= i.top, clear: r.left > h.right || r.right < h.left || r.bottom < h.top || r.top > h.bottom }; });
       eq(s, { shown: true, both: true, inside: true, clear: true }, "while a corner is dragged a magnifier shows the photo under the finger, paper and counter both, clear of the finger");
     }
+    await pg.mouse.move(img0[0] + hold[i][0] * img0[2] + 6, img0[1] + hold[i][1] * img0[3] - 5, { steps: 3 });
     await pg.mouse.up();
   }
   bx = await box();
-  eq([far(bx.quad, paper) < 6, bx.on, bx.loupe, bx.reads], [true, true, false, 0], "each corner goes where it is dragged, from wherever on it the finger took hold, and the magnifier goes when it is let go (" + far(bx.quad, paper).toFixed(1) + "px off)");
+  eq([far(bx.quad, hold) < 6, straight(bx.quad), bx.on, bx.loupe, bx.reads], [true, true, true, false, 0], "a corner goes where it is dragged, from wherever on it the finger took hold: two of them set the whole box, straight, and the magnifier goes when it is let go (" + far(bx.quad, hold).toFixed(1) + "px off)");
   /* a corner cannot cross its neighbour, or leave the photo */
   let from = await centre(0);
   const other = await centre(1);
@@ -370,12 +375,12 @@ const { eq, done } = checker();
   q2 = (await box()).quad;
   eq([q2[3][0] >= 0, q2[3][1] <= 1], [true, true], "…and one dragged off the photo stops at its edge");
   /* the keyboard moves a corner too */
-  await pg.evaluate(q => { _scan.pic.quad = q; _scanCropDraw(); }, paper);
+  await pg.evaluate(q => { _scan.pic.quad = q; _scanCropDraw(); }, hold);
   await pg.focus('.scanhd[data-i="2"]');
   await pg.keyboard.press("ArrowRight"); await pg.keyboard.press("ArrowDown"); await pg.keyboard.press("Shift+ArrowLeft");
   q2 = (await box()).quad;
-  eq([+(q2[2][0] - paper[2][0]).toFixed(3), +(q2[2][1] - paper[2][1]).toFixed(3)], [-0.025, 0.005], "the arrow keys move a corner a little, and with Shift a lot");
-  await pg.evaluate(q => { _scan.pic.quad = q; _scanCropDraw(); }, paper);
+  eq([+(q2[2][0] - hold[2][0]).toFixed(3), +(q2[2][1] - hold[2][1]).toFixed(3), straight(q2)], [-0.025, 0.005, true], "the arrow keys move a corner a little, and with Shift a lot, the box straight still");
+  await pg.evaluate(q => { _scan.pic.quad = q; _scanCropDraw(); }, hold);
 
   await pg.click("#scan-read");
   await listed();
@@ -385,13 +390,15 @@ const { eq, done } = checker();
     const seg = [...document.querySelectorAll(".scanseg button")], shown = $("scan-thumbimg");
     return { title: $("dns-title").textContent, box: !!$("scan-text"), back: document.querySelector("#dns-panel .dnact .btn").textContent, alt: shown.alt, reads: window.__seen.length,
              rows: [...document.querySelectorAll(".scanrow")].map(x => x.querySelector(".scantick").getAttribute("aria-pressed") + " " + x.querySelector(".scanname").value + " " + (v => (v ? "$" + v : ""))(x.querySelector(".scanprice").value)),
-             size: Math.abs(c.w - 600) < 8 && Math.abs(c.h - 900) < 8, grey: grey, paper: [at(0.02, 0.02), at(0.98, 0.02), at(0.02, 0.98), at(0.97, 0.97), at(0.5, 0.01), at(0.01, 0.5)].every(v => v > 200),
+             /* the paper leans 8° in the photo and the box round it is straight: a clean sheet on a dark counter has
+                corners the app can find, so the reader is handed the paper alone, level, as when the corners were set by hand */
+             level: (() => { const Y = new Uint8Array(c.w * c.h); for (let p = 0, i = 0; i < Y.length; p += 4, i++) Y[i] = d[p]; return [Math.abs(skewOf(Y, c.w, c.h)) < 0.6, Math.abs(c.w - 600) < 14 && Math.abs(c.h - 900) < 14, [at(0.03, 0.03), at(0.97, 0.03), at(0.03, 0.97), at(0.97, 0.97), at(0.5, 0.02), at(0.02, 0.5)].every(v => v > 200), _scan.how]; })(), grey: grey,
              seg: seg.map(b => b.textContent + " " + b.getAttribute("aria-pressed")), cleaned: shown.src === _scan.url && !!_scan.orig && _scan.orig !== _scan.url, tall: seg.every(b => b.getBoundingClientRect().height >= 44),
              under: seg[0].getBoundingClientRect().top >= shown.getBoundingClientRect().bottom - 1 && seg[0].getBoundingClientRect().bottom <= document.querySelector(".scanlist").getBoundingClientRect().top, wide: document.documentElement.scrollWidth <= innerWidth };
   });
-  eq(s, { title: "Is this yours?", box: false, back: "Adjust crop", alt: "Your receipt, cut out of your photo", reads: 1, rows: ["true Cortado $6.50"], size: true, grey: true, paper: true,
+  eq(s, { title: "Is this yours?", box: false, back: "Adjust crop", alt: "Your receipt, cut out of your photo", reads: 1, rows: ["true Cortado $6.50"], level: [true, true, true, "edges"], grey: true,
           seg: ["Cleaned up true", "Original false"], cleaned: true, tall: true, under: true, wide: true },
-     "Read this part hands the reader what is inside the box, pulled flat and cleaned up, grey with paper to every edge, and goes on to the drinks it found, under that picture and its switch");
+     "Read this part hands the reader the receipt in the straight box, its own corners found and pulled flat though it leans in the photo (v142): level, the paper's own size, paper to every edge, cleaned up and grey; and goes on to the drinks it found, under that picture and its switch");
   /* the picture switch, on the list now (v138; beside the text in v136) */
   await pg.fill("#dns-panel .scanname", "Cortado doppio");
   await pg.click('.scanseg button[data-v="orig"]');
@@ -400,7 +407,7 @@ const { eq, done } = checker();
   /* back to the box and on again, the box left as it was: nothing is read twice */
   await pg.click("#dns-panel .dnact .btn:first-child");
   bx = await box();
-  eq([bx.title, far(bx.quad, paper) < 0.01, bx.reads], ["Where’s the receipt?", true, 1], "Adjust crop goes back to the box, where it was left");
+  eq([bx.title, far(bx.quad, hold) < 0.01, bx.reads], ["Where’s the receipt?", true, 1], "Adjust crop goes back to the box, where it was left");
   await pg.click("#scan-read");
   await listed();
   eq(await pg.evaluate(() => [$("dns-title").textContent, window.__seen.length, $("scan-thumbimg").src === _scan.orig]), ["Is this yours?", 1, true], "…and a box left as it was is not read again, the picture you chose still the one shown");
@@ -410,8 +417,8 @@ const { eq, done } = checker();
   await pg.keyboard.press("Shift+ArrowLeft");
   await pg.click("#scan-read");
   await listed();
-  s = await pg.evaluate(() => [window.__seen.length, window.__seen[1].w > 600, document.querySelector(".scanseg button").getAttribute("aria-pressed")]);
-  eq(s, [2, true, "true"], "…and a box that was moved is read again, the wider part this time, shown cleaned up");
+  s = await pg.evaluate(() => [window.__seen.length, document.querySelector(".scanseg button").getAttribute("aria-pressed")]);
+  eq(s, [2, "true"], "…and a box that was moved is read again, shown cleaned up");
   /* the lines of the text, from the list and back to it */
   await pg.click("#dns-panel .scanalt");
   eq(await pg.evaluate(() => [$("dns-title").textContent, document.querySelector("#dns-panel .dnact .btn").textContent, !!document.querySelector("#dns-panel .scanthumb img"), !!document.querySelector("#dns-panel .scanseg")]),
@@ -486,7 +493,7 @@ const { eq, done } = checker();
   await pg.evaluate(() => openQuickCup());
   await shoot(file(), "stay");
   bx = await box();
-  eq([bx.guess, bx.say, bx.quad, bx.on], [false, "Drag the corners onto the receipt’s corners.", [[0.08, 0.08], [0.92, 0.08], [0.92, 0.92], [0.08, 0.92]], true], "with no receipt to find, the box starts a little in from the photo's edges and says what to do");
+  eq([bx.guess, bx.say, bx.quad, bx.on], [false, "Drag a corner until the box holds the receipt.", [[0.08, 0.08], [0.92, 0.08], [0.92, 0.92], [0.08, 0.92]], true], "with no receipt to find, the box starts a little in from the photo's edges and says what to do");
   await pg.click("#dns-panel .scanalt");
   eq(await pg.evaluate(() => $("dns-title").textContent), "Where’s the receipt?", "Retake opens the camera again, the box staying until there is a new photo");
   await pg.evaluate(() => { closeSheet(); scanRead = window.__stub; });
@@ -779,6 +786,80 @@ const { eq, done } = checker();
   await listed();
   s = await drinksNow();
   eq([s.rows, s.unsure], [["true Cortado $6.50"], []], "…and a doubted row that turns out, read up close, to be the total and no drink at all is taken off the list");
+  await reset();
+
+  /* a screen photographed from one side (v142): no turning levels it, so its own corners are found inside the straight
+     box and pulled square, as the four free corners used to do by hand. A bright screen in a dark frame, its far side
+     shorter than its near one, drawn a column at a time */
+  const slanted = await pg.evaluate(() => {
+    const flat = document.createElement("canvas"); flat.width = 1100; flat.height = 700;
+    const f = flat.getContext("2d");
+    f.fillStyle = "#f4f6f4"; f.fillRect(0, 0, 1100, 700);
+    f.fillStyle = "#1c1c1c"; f.font = "36px Arial, sans-serif";
+    ["My Order", "Cortado", "Subtotal (1 item)", "Taxes", "Total"].forEach((t, i) => { f.fillText(t, 60, 100 + i * 120); f.fillText(i ? "$6.50" : "", 900, 100 + i * 120); });
+    const c = document.createElement("canvas"); c.width = 1600; c.height = 1200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#17171a"; g.fillRect(0, 0, 1600, 1200);
+    /* its left side runs from 190 to 1010 down the photo, its right from 330 to 850 */
+    for (let x = 0; x < 1100; x++) { const k = x / 1100; g.drawImage(flat, x, 0, 1, 700, 250 + x, 190 + 140 * k, 1.5, 820 - 300 * k); }
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await reset();
+  await readsAs("My Order\nCortado $6.50\nTotal $6.50");
+  await pg.evaluate(() => openQuickCup());
+  await shoot({ name: "screen.png", mimeType: "image/png", buffer: Buffer.from(slanted, "base64") }, "stay");
+  /* a straight box drawn round it, as a hand would */
+  await pg.evaluate(() => { _scan.pic.quad = [[0.14, 0.14], [0.86, 0.14], [0.86, 0.86], [0.14, 0.86]]; _scanCropDraw(); });
+  eq((await warned()).why, "", "a sharp screen in a dark frame is not warned of");
+  await pg.click("#scan-read");
+  await listed();
+  s = await pg.evaluate(() => {
+    const c = window.__seen[0], d = c.img.getContext("2d").getImageData(0, 0, c.w, c.h).data, at = (x, y) => d[(Math.round(c.h * y) * c.w + Math.round(c.w * x)) * 4];
+    const Y = new Uint8Array(c.w * c.h); for (let p = 0, i = 0; i < Y.length; p += 4, i++) Y[i] = d[p];
+    return { how: _scan.how, screen: [at(0.02, 0.03), at(0.98, 0.03), at(0.02, 0.97), at(0.98, 0.97)].every(v => v > 200), level: Math.abs(skewOf(Y, c.w, c.h)) < 0.6, rows: [...document.querySelectorAll(".scanrow")].map(x => x.querySelector(".scanname").value + " " + x.querySelector(".scanprice").value) };
+  });
+  eq(s, { how: "edges", screen: true, level: true, rows: ["Cortado 6.50"] }, "a slanted screen in a straight box has its own corners found and is pulled square: the reader gets screen to every corner, its lines level");
+  await pg.evaluate(() => closeSheet());
+  /* a box left exactly where the app put it is read from the receipt as the app found it, leaning as it leans */
+  await readsAs("CORTADO 6.50\nTOTAL 6.50");
+  await pg.evaluate(() => openQuickCup());
+  await shoot(shotFile(), "box");
+  await listed();
+  s = await pg.evaluate(() => { const c = window.__seen[0]; return [_scan.how, Math.abs(c.w - 600) < 80 && Math.abs(c.h - 900) < 110, JSON.stringify(_scan.pic.quad) === JSON.stringify(_scan.pic.start)]; });
+  eq(s, ["edges", true, true], "a box left where it started round a clean sheet on a dark counter is read at about the sheet's own size, not the bigger straight box round it: here its own corners are found");
+  await pg.evaluate(() => closeSheet());
+  /* a receipt leaning on a table as pale as it is has no corners to find, and is turned level by its print */
+  const leaning = await pg.evaluate(() => {
+    const c = document.createElement("canvas"); c.width = 1500; c.height = 2000;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ebe8e1"; g.fillRect(0, 0, 1500, 2000);
+    g.translate(750, 1000); g.rotate((-6 * Math.PI) / 180);
+    g.fillStyle = "#f3f0e9"; g.fillRect(-400, -650, 800, 1300);
+    g.fillStyle = "#222"; g.font = "bold 40px 'Courier New', monospace";
+    for (let i = 0; i < 14; i++) g.fillText(i === 6 ? "CORTADO         6.50" : "SAMPLE LINE " + i + " OF IT", -330, -520 + i * 80);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await readsAs("CORTADO 6.50\nTOTAL 6.50");
+  await pg.evaluate(() => openQuickCup());
+  await shoot({ name: "pale.png", mimeType: "image/png", buffer: Buffer.from(leaning, "base64") }, "stay");
+  await pg.evaluate(() => { _scan.pic.quad = [[0.15, 0.12], [0.85, 0.12], [0.85, 0.88], [0.15, 0.88]]; _scanCropDraw(); });
+  /* with no corners to find, what the app found goes for a box left where it was put, and a box that was drawn is levelled */
+  s = await pg.evaluate(async () => {
+    const bmp = await createImageBitmap(_scan.pic.file), q = _scanQuadPx(_scan.pic, _scan.pic.quad), found = [[300, 330], [1180, 240], [1260, 1690], [370, 1770]];
+    const left = _scanTrue(bmp, q, found), drawn = _scanTrue(bmp, q);
+    bmp.close();
+    return [left.how, left.quad === found, drawn.how];
+  });
+  eq(s, ["found", true, "levelled"], "a box left where the app put it is read from the receipt as the app found it, leaning as it leans; one that was drawn is turned level by its print");
+  await pg.click("#scan-read");
+  await listed();
+  s = await pg.evaluate(() => {
+    const c = window.__seen[0], d = c.img.getContext("2d").getImageData(0, 0, c.w, c.h).data;
+    const Y = new Uint8Array(c.w * c.h); for (let p = 0, i = 0; i < Y.length; p += 4, i++) Y[i] = d[p];
+    return { how: _scan.how, level: Math.abs(skewOf(Y, c.w, c.h)) < 0.6, holds: c.w >= 1050 && c.h >= 1520 };
+  });
+  eq(s, { how: "levelled", level: true, holds: true }, "…and one leaning on a pale table, where there are no corners to find, is turned level by its print: the box grown to hold all that was drawn");
+  await pg.evaluate(() => closeSheet());
   await reset();
 
   /* on a pale table there is no bright paper to find, and the box starts round the print (v138) */

@@ -124,7 +124,9 @@ const walk = (dir, pre) =>
       return el.textContent;
     }));
   }
-  eq([/latest copy/.test(lines[0]), /The latest copy is from Oct 2[01],/.test(lines[1])], [false, true],
+  /* the night of the backup is 09:17 UTC on the 20th, which is the 20th in most of the world and still the 19th west of
+     UTC-9: this read Oct 19 and failed on the owner's laptop in Honolulu (21 Dec), where only the 20th and 21st were allowed */
+  eq([/latest copy/.test(lines[0]), /The latest copy is from Oct (19|20),/.test(lines[1])], [false, true],
      "Settings gives no date when the site has no backup.json, and the backup's date when it has one (" + lines[1].slice(0, 70) + ")");
   eq([errs, await pg.evaluate(() => window.__csp), await pg.evaluate(() => readProblems().length)], [[], [], 0],
      "no page errors, nothing the security policy blocked, and nothing in the problems log");

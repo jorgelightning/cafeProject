@@ -2,7 +2,7 @@
    The suite (tests/run.js) runs these through tests/unit.js. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findReceipt, findStart, foundCorners, quadOk, quadSize, flatten, readable, quadPoint, quadBand, patchLook, photoCheck, CROP_SMALL, CROP_MID } from "../../js/lib/crop.js";
+import { findReceipt, findStart, foundCorners, quadOk, quadSize, flatten, readable, quadPoint, quadBand, patchLook, photoCheck, skewOf, rowsOf, findEdges, CROP_SMALL, CROP_MID } from "../../js/lib/crop.js";
 
 /** A photo 3 wide by 4 tall at `side` on its long side: a background, then papers. A paper is where its middle is and
     how big it is, as fractions of the photo's width, with its lean in degrees; rows of dark print unless it is blank. */
@@ -307,6 +307,9 @@ test("patchLook: whether a piece has print, how far the print stands from the pa
   assert.ok(pale.text && pale.crisp === 1 && pale.ink < 0.15, "faded print is as sharp as it was, only nearer the paper");
   assert.ok(dim.text && dim.crisp === 1 && dim.paper === 70 && dim.ink > 0.8, "print in shadow is still print, as sharp and as far from its paper: the paper is what is darker");
   assert.equal(blank.text, false, "and bare paper has none");
+  /* half wall, half the dark frame of a screen: one long edge, which is not print (v142) */
+  const edge = new Uint8Array(6400).map((_, i) => (i % 80 < 30 ? 30 : 110));
+  assert.equal(patchLook(edge, 80, 80).text, false, "one long dark edge is not print, though it is dark on light");
 });
 
 test("photoCheck: blur and shadow are said, fading is not, and too little print says nothing", () => {
@@ -318,8 +321,62 @@ test("photoCheck: blur and shadow are said, fading is not, and too little print 
   assert.equal(photoCheck(many(8).concat(many(4, { paper: 80 }))).why, "shadow");
   assert.equal(photoCheck(many(8).concat(many(4, { paper: 150 }))).why, "", "…a shadow that takes a third of the light is not said: the owner's own shadowed receipt read");
   assert.equal(photoCheck(many(11).concat(many(1, { paper: 80 }))).why, "", "one dark piece in twelve is not a shadow across the receipt");
+  assert.equal(photoCheck(many(8).concat(many(4, { paper: 80, tint: true }))).why, "", "dark pieces that are coloured are a red button or a wooden table, not paper in shadow (v142)");
+  assert.equal(photoCheck(many(8, { tint: true }).concat(many(4, { paper: 80, tint: true }))).why, "", "…and with too few pieces of plain paper to compare, nothing is said of shadow");
   assert.equal(photoCheck(many(12, { ink: 0.1 })).why, "", "faded print is left be: it read all the same");
   assert.equal(photoCheck(many(3, { crisp: 0.1 })).why, "", "three pieces of print are too few to judge by");
   assert.equal(photoCheck(many(12, { crisp: 0.1, text: false })).why, "", "and pieces with no print in them are not asked");
   assert.equal(photoCheck([]).n, 0);
+});
+
+/** Rows of print on pale paper, leaning by deg (downhill to the right when it is more than 0): a band of ink every 20
+    pixels, broken into words. */
+const printed = (deg, w = 220, h = 280) => {
+  const Y = new Uint8Array(w * h).fill(232),
+    a = (deg * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = (x - w / 2) * c + (y - h / 2) * s,
+        v = -(x - w / 2) * s + (y - h / 2) * c;
+      if (Math.abs(u) < 80 && Math.abs(v) < 110 && ((v % 20) + 20) % 20 < 5 && ((u % 34) + 34) % 34 < 26) Y[y * w + x] = 40;
+    }
+  return Y;
+};
+test("skewOf and rowsOf: which way the print runs, and how well it keeps to level rows", () => {
+  for (const deg of [0, 5, -8, 2.5, -1.25]) {
+    const got = skewOf(printed(deg), 220, 280);
+    assert.ok(Math.abs(got - deg) <= 0.5, "print leaning " + deg + "° is found to lean " + got + "°");
+  }
+  assert.equal(skewOf(new Uint8Array(220 * 280).fill(232), 220, 280), 0, "bare paper leans no way");
+  let seed = 7;
+  const specks = new Uint8Array(220 * 280).map(() => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 100 < 3 ? 40 : 232));
+  assert.equal(skewOf(specks, 220, 280), 0, "and specks scattered in no rows say nothing");
+  const level = rowsOf(printed(0), 220, 280),
+    leaning = rowsOf(printed(6), 220, 280);
+  assert.ok(level > leaning * 1.5 && leaning >= 1, "level print keeps to its rows far better than leaning print does (" + level.toFixed(2) + " against " + leaning.toFixed(2) + ")");
+  assert.equal(rowsOf(new Uint8Array(220 * 280).fill(232), 220, 280), 0, "and with no print there are no rows to speak of");
+});
+
+/** A dark picture with one bright four-sided thing in it, rows of print on it. */
+const screenOf = (q, w = 240, h = 180) => {
+  const Y = new Uint8Array(w * h).fill(28);
+  const inside = (x, y) => q.every((a, i) => { const b = q[(i + 1) % 4]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(x, y)) Y[y * w + x] = y % 22 < 3 && x % 30 < 20 && x > 70 && x < 170 ? 70 : 236;
+  return { Y, w, h };
+};
+test("findEdges: the corners of the one bright four-sided thing in the box, and nothing when it is not one", () => {
+  const far = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
+  const slant = [[40, 30], [200, 50], [205, 150], [35, 160]];
+  const got = findEdges(screenOf(slant));
+  assert.ok(got && far(got, slant) < 4, "a screen seen from one side: each corner within 4 pixels (" + (got ? far(got, slant).toFixed(1) : "none") + ")");
+  const upright = [[30, 25], [210, 25], [210, 155], [30, 155]];
+  assert.ok(far(findEdges(screenOf(upright)) || [[0, 0], [0, 0], [0, 0], [0, 0]], upright) < 4, "and one seen square on");
+  assert.equal(findEdges(screenOf([[-5, -5], [245, -5], [245, 185], [-5, 185]])), null, "a bright thing that runs past the box all round is not found in it: the box was drawn inside it");
+  assert.equal(findEdges(screenOf([[100, 70], [150, 70], [150, 110], [100, 110]])), null, "a small bright thing is not what was boxed");
+  const ell = screenOf(upright);
+  for (let y = 25; y < 100; y++) for (let x = 120; x < 211; x++) ell.Y[y * 240 + x] = 28;
+  assert.equal(findEdges(ell), null, "an L of paper has corners too, but it does not fill the shape they make");
+  assert.equal(findEdges({ Y: new Uint8Array(240 * 180).fill(28), w: 240, h: 180 }), null, "and in the dark there is nothing");
 });

@@ -21,9 +21,11 @@ export const SCAN_MAX_ROWS = 12;
 const MAX_QTY = 6;
 const MAX_AGE_DAYS = 400;
 
-const ENDS_ITEMS = /\b(SUB\s*-?TOTAL|TOTAL|TAX|VAT|GST)\b/i;
+/* "\w{0,3}TOTAL": a subtotal that lost its first letters at the box's edge ("ptotal 7.50", "ubtotal") is still one, and
+   was offered as a drink (v142) */
+const ENDS_ITEMS = /\b(SUB\s*-?TOTAL|\w{0,3}TOTAL|TAX|VAT|GST)\b/i;
 const NOT_ITEM =
-  /\b(SUB\s*-?TOTAL|TOTAL|TAX|VAT|GST|TIP|GRATUITY|SERVICE|CHANGE|CASH|CARD|VISA|MASTERCAR\w*|CONTACTLESS|AMEX|DISCOVER|DEBIT|CREDIT|BALANCE|AMOUNT|DUE|PAID|AUTH|APPROVAL|APPROVED|INVOICE|RECEIPT|TICKET|ORDER|CHECK|TABLE|GUEST|SERVER|CASHIER|TEL|PHONE|THANK|DISCOUNT|COUPON|PROMO|REWARDS?|LOYALTY|POINTS|ROUNDING|FEE|SURCHARGE|ACCOUNT)\b/i;
+  /\b(SUB\s*-?TOTAL|\w{0,3}TOTAL|TAX|VAT|GST|TIP|GRATUITY|SERVICE|CHANGE|CASH|CARD|VISA|MASTERCAR\w*|CONTACTLESS|AMEX|DISCOVER|DEBIT|CREDIT|BALANCE|AMOUNT|DUE|PAID|AUTH|APPROVAL|APPROVED|INVOICE|RECEIPT|TICKET|ORDER|CHECK|TABLE|GUEST|SERVER|CASHIER|TEL|PHONE|THANK|DISCOUNT|COUPON|PROMO|REWARDS?|LOYALTY|POINTS|ROUNDING|FEE|SURCHARGE|ACCOUNT)\b/i;
 const FOOD = /\b(CROISSANT|COOKIE|MUFFIN|BAGEL|TOAST|SANDWICH|CAKE|SCONE|DONUT|DOUGHNUT|BROWNIE|PASTRY|WAFFLE|BURRITO|SALAD|MUG|TOTE|SHIRT|STICKER|BEANS|GIFT)\b/i;
 const MODIFIER_WORD = /\b(SHOT|SHOTS|SYRUP|PUMPS?|FOAM|DRIZZLE|MODIFIER)\b/i;
 
@@ -459,7 +461,13 @@ export function parseReceipt(text, ctx) {
       }
       return;
     }
+    /* On a till's screen the drink's line starts with its little picture, which the reader makes a digit of: the
+       owner's Cortado came out "2 Cortado … $6.50", was taken for two, and was offered twice at $3.25. A screen says
+       how many with its own − 1 + buttons, so on a line that has the screen's buttons a bare number in front is
+       dropped, and only "2 x" is a count. */
+    const onScreen = SCREEN.test(hit.name);
     hit.name = offScreen(hit.name);
+    if (onScreen) hit.name = hit.name.replace(/^\d{1,2}\s+(?![xX×]\s)(?=[A-Za-z])/, "");
     if (hit.sym && hit.sym !== "$") {
       const c = hit.sym === "¥" ? (code === "JPY" || code === "CNY" ? code : "JPY") : SYMBOLS[hit.sym];
       if (c && c !== code) other = c;

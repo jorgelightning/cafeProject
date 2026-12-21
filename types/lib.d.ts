@@ -45,3 +45,6 @@ declare const quadPoint: typeof import("../js/lib/crop.js").quadPoint;
 declare const quadBand: typeof import("../js/lib/crop.js").quadBand;
 declare const patchLook: typeof import("../js/lib/crop.js").patchLook;
 declare const photoCheck: typeof import("../js/lib/crop.js").photoCheck;
+declare const skewOf: typeof import("../js/lib/crop.js").skewOf;
+declare const rowsOf: typeof import("../js/lib/crop.js").rowsOf;
+declare const findEdges: typeof import("../js/lib/crop.js").findEdges;

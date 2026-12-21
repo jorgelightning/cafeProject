@@ -2721,3 +2721,63 @@ are already shrunk.
 Not built: the three travel options, the handles for a fold, and a warning for faded print, which needs a photo of a
 receipt that has really faded to be set by.
 `tests/scan-receipt.js`, `tests/unit/crop.test.mjs`.
+
+## A straight box, made true before it is read (v142)
+
+The owner, of the box with a corner to drag at each of its corners (v135): "I'm always trying to even it out … can it
+just be straight? Because I'm always cropping as a box." So the box is a plain upright rectangle. A corner dragged
+takes its two sides with it, two corners set the whole box, and it starts as the straight box that holds what the app
+found.
+
+Measured first, on six of his photos with the real reader, because the free corners had been doing something: placed
+on a receipt's own corners they took out its lean and its slant, and a straight box does neither.
+
+| The box | Drinks found, of 9 |
+|---|---|
+| Four corners, placed by hand on the receipt's own | 8 |
+| A straight box round the same receipt, read as drawn | 5 |
+| …turned level by its print | 6 |
+| …and a slanted screen's own corners found | 7 |
+| …and two rules put right (below) | 8 |
+
+So the straight box is made true before it is read (`_scanTrue`), on a small copy, and the photo itself is pulled
+flat only once, from the box that results:
+
+- **Turned level.** The lean is measured from the print (`skewOf`, `js/lib/crop.js`): ink tallied by row along the
+  right slope is peaks and gaps, and along any other it smears, so the slope with the most uneven tallies is the
+  print's. The box is turned by it about its middle and grown to hold all of what was drawn. Under 0.6° it is left
+  alone.
+- **Its own corners.** A screen photographed from one side has its far edge shorter than its near one, and no turning
+  levels it. Inside the box it is the one bright thing in a dark frame, so its corners can be found (`findEdges`):
+  the points of the bright patch that reach furthest toward each corner. A crumpled or half-shadowed paper has a
+  bright patch with corners too, and they are not the paper's: on the first try they were believed and two receipts
+  read as nothing. So found corners are used only when the print comes out in plainly cleaner rows for them
+  (`rowsOf`). On the till's screen that was 18.3 against 5.7; on every receipt where corners were found at all, it
+  was lower with them than without (1.9 against 4.5, 2.2 against 3.0, 2.1 against 2.2).
+
+Two rules were wrong in ways the old box had hidden. The reader makes a digit of the little picture beside a drink on a
+till's screen, and "2 Cortado … $6.50" was offered as two at $3.25: on a line that has the screen's own buttons a bare
+number in front is dropped, and only "2 x" is a count. And a subtotal whose first letters fell outside the box,
+"ptotal 7.50", was offered as a drink.
+
+Tried then as it is used, with the box left wherever the app starts it, two receipts read worse than under v141: the
+straight box that holds a leaning receipt is bigger than the leaning box was, and takes in more of the table. A box
+nobody has moved is not a box anyone drew, so it is read from the receipt as the app found it, as before, unless found
+corners are plainly better (`hint`). Left untouched, the six photos gave 5 drinks of 9 under v141 and give 6 now, none
+of them worse: the till's screen, "Zn ed 6.50" before, is Cortado $6.50.
+
+The photo check of v141 called that screen shadowed, for two things that are dark with marks on them and are not paper
+in shadow: its red bar, and the edge of its frame against the wall. Pieces whose paper is coloured are left out of the
+shadow measure (`tint`), and a piece is print only if a line across it meets more than one dark mark on average
+(`PRINT_MARKS`).
+
+The same day he asked for a better way to read screens and receipts altogether. A small Claude model read the same six
+photos, uncropped, 9 of 9, and blurred and shadowed copies 9 of 9, at about a tenth of a cent a photo; he does not want
+the scanner connected to anything online, so that was not built. On the phone itself the candidate is PP-OCRv6 (June
+2026), not tried: it needs 21 MB downloaded to try it, and nobody has published how it runs in Safari on an iPhone.
+Eleven settings of the present reader gave no steady gain.
+
+Still so: the Andytown receipt, under its stripe of pink, gives one drink of two however it is boxed; one price on the
+long receipt reads 8.25 or 6.25 as the box is drawn a little tighter or looser; and none of it has been tried on a
+phone.
+`tests/scan-receipt.js`, `tests/unit/crop.test.mjs`, `tests/unit/scan.test.mjs`.
