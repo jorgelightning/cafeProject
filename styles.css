@@ -1434,6 +1434,10 @@ body{ font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helv
 .scanloupe[hidden]{ display:none; }
 .scanthumb img{ display:block; max-width:100%; max-height:30vh; }
 .scantxt{ min-height:132px; font-size:var(--fs-2); line-height:1.45; }
+/* Paste a receipt (v143): a quiet link under the cup sheet's heading, and beside Add another drink in the form */
+.qcpaste{ margin-top:calc(-1 * var(--sp-2)); }
+.formpaste{ margin-left:var(--sp-4); }
+.formpaste[hidden]{ display:none; }
 .scanalt{ align-self:center; min-height:44px; padding:0 var(--sp-3); border:0; background:none; color:var(--soft); font:inherit; font-size:var(--fs-2); font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .scanalt:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
 /* Tap your drink's line (v133): the receipt's text as rows to tap */

@@ -231,15 +231,46 @@ function scanLineName(v) {
 function scanPickLine() {
   if (_scan) _scanLines(_scan, true);
 }
-/** Text shared to the app, to put right when no drink was found in it. A photo stopped here too, from v131 until the
-    owner had that taken out in v138; what a photo's reading needs is on the list of drinks now.
-    @param {any} run @param {string} text */
-function _scanReview(run, text) {
+/* Paste a receipt (v143). A cafe often sends the receipt by email, and the owner asked whether that could be made
+   easier; its text copies cleanly, and text needs no photo, no box and no reader, only the rules. The app had nowhere
+   to paste since the text box was taken out of the photo's path in v136. Paste reads what is on the clipboard and goes
+   straight to the drinks. A phone asks first, and may refuse, and some will not hand a page the clipboard at all: then
+   it is a box to paste into with the phone's own Paste. Nothing is sent anywhere. */
+const PASTE_MOST = 20000;
+async function scanPaste() {
+  if (!scanOn()) return;
+  let text = "";
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) text = String((await navigator.clipboard.readText()) || "");
+  } catch (e) {
+    /* not allowed, or not a thing this phone gives a page: the box is the way in */
+    text = "";
+  }
+  if (text.trim()) {
+    _scanTextRun(text.slice(0, PASTE_MOST));
+    return;
+  }
+  const run = _scanNew();
+  if (!run) return;
+  _scanStop();
+  _qc = null;
+  if ($("dnsheet").hidden) openSheet("");
+  _sheetOnClose = _scanStop;
+  _scan = run;
+  _scanReview(run, "", true);
+  const box = /** @type {HTMLTextAreaElement|null} */ ($("scan-text"));
+  if (box) box.focus({ preventScroll: true });
+}
+/** Text shared to the app, to put right when no drink was found in it; and the box a receipt is pasted into (v143). A
+    photo stopped here too, from v131 until the owner had that taken out in v138; what a photo's reading needs is on
+    the list of drinks now. @param {any} run @param {string} text @param {boolean} [paste] an empty box to paste into */
+function _scanReview(run, text, paste) {
   run.text = text;
   _scanShow(
-    '<span class="dngrab" aria-hidden="true"></span><div class="qctop"><div class="dnhead"><h2 id="dns-title">Check what it read</h2><p>Fix anything it got wrong, then continue.</p></div>' + _scanClose() + "</div>" +
-      '<label class="dnlab" for="scan-text">Text it read</label>' +
-      '<textarea id="scan-text" class="dntext scantxt" rows="7" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' + act("scanTyped", [], "input") + ">" + esc(text) + "</textarea>" +
+    '<span class="dngrab" aria-hidden="true"></span><div class="qctop"><div class="dnhead"><h2 id="dns-title">' + (paste ? "Paste your receipt" : "Check what it read") + "</h2><p>" +
+      (paste ? "Copy the receipt’s text from your email, then paste it here." : "Fix anything it got wrong, then continue.") + "</p></div>" + _scanClose() + "</div>" +
+      '<label class="dnlab" for="scan-text">' + (paste ? "Receipt text" : "Text it read") + "</label>" +
+      '<textarea id="scan-text" class="dntext scantxt" rows="7" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' + (paste ? ' placeholder="Press and hold here, then Paste"' : "") + act("scanTyped", [], "input") + ">" + esc(text) + "</textarea>" +
       '<div class="dnact"><button type="button" class="btn ghost"' + act("scanPhoto") + ">Take a photo</button>" +
       '<button type="button" class="btn" id="scan-go"' + act("scanText") + (text.trim() ? "" : " disabled") + ">Find the drinks</button></div>"
   );

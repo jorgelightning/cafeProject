@@ -282,7 +282,9 @@ function joinColumns(lines, dec) {
     const prices = info.slice(i, j).map(x => x.l);
     /* a line that only says how a drink was made ("LESS ICE") has no price of its own */
     const priced = labels.filter(function (k) {
-      const p = pullOptions(out[k], true);
+      /* what is in brackets beside an option is about the option: "(Default) Whole Milk, (Default) 50% (2.5 pump)" in
+         an emailed receipt sits between the drink and its price, and was given the price (v143) */
+      const p = pullOptions(out[k].replace(/\([^)]*\)/g, " "), true);
       return /^\+/.test(out[k]) || !(Object.values(p.o).some(Boolean) && !/[A-Za-z]{2}/.test(p.rest.replace(/\bMILK\b/i, "")));
     });
     const pool = priced.length >= prices.length ? priced : labels;
@@ -493,16 +495,28 @@ export function parseReceipt(text, ctx) {
     }
     if (letters < 3 || letters / hit.name.replace(/\s/g, "").length < 0.5) return;
     const q = /^(\d{1,2})\s*[xX]?\s+(?=\D)/.exec(p.rest);
-    const name = q ? p.rest.slice(q[0].length) : p.rest;
+    /* an emailed receipt counts after the name, "Flat White × 2" (v143) */
+    const after = q ? null : /\s+[x×]\s*(\d{1,2})$/i.exec(p.rest);
+    const name = q ? p.rest.slice(q[0].length) : after ? p.rest.slice(0, after.index) : p.rest;
     if (!name) return;
-    const qty = q ? Math.max(1, Math.min(+q[1], MAX_QTY)) : 1;
-    rows.push({ name: name, qty: qty, price: q && +q[1] > 1 ? hit.price / +q[1] : hit.price, o: p.o, printed: hit.name });
+    const count = q ? +q[1] : after ? +after[1] : 1;
+    const qty = Math.max(1, Math.min(count, MAX_QTY));
+    rows.push({ name: name, qty: qty, price: count > 1 ? hit.price / count : hit.price, o: p.o, printed: hit.name });
   });
 
   /* nothing with a price: perhaps the slip from the cup, which has none */
   const ticket = !rows.length;
   if (ticket) ticketRows(lines).forEach(r => rows.push(r));
 
+  /* An emailed receipt opens with what was paid, in large figures, under the shop's name or a greeting, and that line
+     came out as a drink: "Q Specialty Coffee $17.27", "How was your experience $8.45" (v143). A first row priced at
+     the total is that, when the rows after it come to the subtotal by themselves or it names no drink. */
+  if (!ticket && rows.length >= 2 && total != null && rows[0].qty === 1 && Math.abs(rows[0].price - total) < 0.005) {
+    const rest = rows.slice(1).reduce((t, r) => t + r.price * r.qty, 0);
+    const first = plainName(rows[0].name, own);
+    const drink = !!(matchKnown(first, known) || matchCut(first, known)) || words(first).some(w => DRINK.has(w) || own.has(w));
+    if (Math.abs(rest - (subtotal != null ? subtotal : total)) < 0.011 || !drink) rows.shift();
+  }
   /** @type {any[]} */
   const items = [];
   rows.forEach(function (r) {

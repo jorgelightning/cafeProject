@@ -217,7 +217,8 @@ over the list, and taken on to each cup's sheet and to Add a visit, at the sheet
 drink in hand (`itemLines`, `js/lib/scan.js`). The box also says when the part boxed is blurred or in shadow (`patchLook`,
 `photoCheck`), and a drink the reader doubted has its line read again by itself from the photo at its own size. The box is a
 straight rectangle, made true before it is read: turned level by its print (`skewOf`), or, for a screen seen from one
-side, pulled square by its own corners (`findEdges`).
+side, pulled square by its own corners (`findEdges`). A receipt that came by email is pasted instead: Paste a receipt reads
+the clipboard, or gives a box to paste into, and the same rules find the drinks.
 
 The rules know priced receipts, names and prices handed back as separate columns, a cup's order ticket with no
 prices, and a till's order screen with its buttons on the drink's line. A layout they do not know lists the text's lines, and you tap the one that names your drink. To teach it a shop's abbreviation, add a line to

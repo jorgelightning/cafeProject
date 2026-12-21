@@ -2781,3 +2781,28 @@ Still so: the Andytown receipt, under its stripe of pink, gives one drink of two
 long receipt reads 8.25 or 6.25 as the box is drawn a little tighter or looser; and none of it has been tried on a
 phone.
 `tests/scan-receipt.js`, `tests/unit/crop.test.mjs`, `tests/unit/scan.test.mjs`.
+
+## Paste a receipt that came by email (v143)
+
+The owner: "sometimes when I go to a cafe, it's sent to my email as a receipt. Do you have any way to make that process
+easier?" He tried copying one and its text copied cleanly. Text needs no photo, no box and no reader, only the rules,
+and the app already read text that was shared to it; but since v136, when he had the receipt's text box taken off the
+photo's path, there was nowhere to paste. Paste a receipt is under the cup sheet's heading, and beside Add another
+drink in Add a visit once the cafe has a name. It reads the clipboard and goes straight to the list of drinks. A phone
+asks first and may refuse, and some will not give a page the clipboard at all: then it is a box to paste into with the
+phone's own Paste. Nothing is sent anywhere.
+
+The rules had been written for paper, and an email's text is laid out differently. Six layouts were written out from
+his own four receipts as Square and Toast send them, and three came out wrong:
+
+- **What was paid, in large figures at the top.** Under the shop's name or a greeting, it came out as a drink: "Q
+  Specialty Coffee $17.27", "How was your experience $8.45". A first row priced at the total is that figure, when the
+  rows after it come to the subtotal by themselves or it names no drink. A lone drink that costs the whole total is
+  kept, and so is a first drink that happens to cost what the total came to after a discount.
+- **The price under the drink's options.** "(Default) Whole Milk, (Default) 50% (2.5 pump)" sits between the drink and
+  its price, was not seen to be only options because of what is in its brackets, and was given the price; the drink
+  was lost and its options and price were added to the row above.
+- **A count after the name.** "Flat White × 2" is two cups at half the line.
+
+Not seen: an email of his own. The layouts are what Square and Toast are known to send, built from his paper receipts.
+`tests/scan-receipt.js`, `tests/unit/scan.test.mjs`.

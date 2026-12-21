@@ -862,6 +862,54 @@ const { eq, done } = checker();
   await pg.evaluate(() => closeSheet());
   await reset();
 
+  /* a receipt that came by email is pasted, not photographed (v143): "sometimes when I go to a cafe, it's sent to my
+     email as a receipt" */
+  const mail = ["Q Specialty Coffee", "$17.27", "Coco Snow Ube Cloud", "(Default) Whole Milk, (Default) 50% (2.5 pump)", "$7.95", "Coco Drop Ube Cloud", "$7.95", "Subtotal", "$15.90", "Sales Tax (8.625%)", "$1.37", "Total", "$17.27"].join("\n");
+  /* what the phone hands over when asked for the clipboard: this text, or a refusal */
+  const clip = text => pg.evaluate(text => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText: () => (text == null ? Promise.reject(new DOMException("no", "NotAllowedError")) : Promise.resolve(text)) } }); }, text);
+  const pasted = () => pg.evaluate(() => ({ title: $("dns-title").textContent, rows: [...document.querySelectorAll(".scanrow")].map(x => x.querySelector(".scantick").getAttribute("aria-pressed") + " " + x.querySelector(".scanname").value + " " + x.querySelector(".scanprice").value),
+    opts: [...document.querySelectorAll(".scanrow")].map(x => [...x.querySelectorAll(".scantag")].map(e => e.textContent).join(" ")), pic: !!document.querySelector("#dns-panel .scanthumb"), back: document.querySelector("#dns-panel .dnact .btn").textContent, saved: cafes[0].drinks.length }));
+  await reset();
+  await pg.evaluate(() => openQuickCup());
+  s = await pg.evaluate(() => { const p = $("qc-paste"), r = p.getBoundingClientRect(); return [p.textContent, r.height >= 44, r.top >= document.querySelector("#dns-panel .qcscan").getBoundingClientRect().bottom - 12, document.documentElement.scrollWidth <= innerWidth]; });
+  eq(s, ["Paste a receipt", true, true, true], "the cup's sheet offers Paste a receipt under its heading, 44px to tap");
+  await clip(mail);
+  await pg.click("#qc-paste");
+  await pg.waitForFunction(() => document.querySelectorAll("#dns-panel .scanrow").length === 2);
+  eq(await pasted(), { title: "Which ones were yours?", rows: ["true Coco Snow Ube Cloud 7.95", "true Coco Drop Ube Cloud 7.95"], opts: ["whole 50% sweet", ""], pic: false, back: "Back to the text", saved: 2 },
+     "Paste reads the clipboard and goes straight to the drinks: each with the price from the line under it, its options, no photo, and nothing saved");
+  eq(await pg.evaluate(() => [_scan.text.length > 100, !!_scan.pic]), [true, false], "…from the text alone: nothing was photographed or read by the reader");
+  await pg.evaluate(() => closeSheet());
+  /* the phone will not hand the clipboard over: a box, for its own Paste */
+  await reset();
+  await pg.evaluate(() => openQuickCup());
+  await clip(null);
+  await pg.click("#qc-paste");
+  await pg.waitForFunction(() => !!$("scan-text"));
+  s = await pg.evaluate(() => ({ title: $("dns-title").textContent, hint: document.querySelector("#dns-panel .dnhead p").textContent, label: document.querySelector('label[for="scan-text"]').textContent, empty: $("scan-text").value === "", says: $("scan-text").placeholder,
+    focus: document.activeElement.id, go: $("scan-go").textContent + ($("scan-go").disabled ? " off" : ""), other: document.querySelector("#dns-panel .dnact .btn").textContent, wide: document.documentElement.scrollWidth <= innerWidth }));
+  eq(s, { title: "Paste your receipt", hint: "Copy the receipt’s text from your email, then paste it here.", label: "Receipt text", empty: true, says: "Press and hold here, then Paste", focus: "scan-text", go: "Find the drinks off", other: "Take a photo", wide: true },
+     "a phone that will not hand over the clipboard gets a box to paste into, the cursor in it, and Find the drinks waiting for some text");
+  await pg.fill("#scan-text", mail);
+  await pg.click("#scan-go");
+  await pg.waitForFunction(() => document.querySelectorAll("#dns-panel .scanrow").length === 2);
+  eq((await pasted()).rows, ["true Coco Snow Ube Cloud 7.95", "true Coco Drop Ube Cloud 7.95"], "…and what is pasted there is read the same");
+  await pg.evaluate(() => closeSheet());
+  /* from Add a visit */
+  await reset();
+  s = await pg.evaluate(() => { userLoc = null; show("list"); logTab(); return $("f-paste").hidden; });
+  await pg.fill("#f-name", "New Place Coffee");
+  eq([s, await pg.evaluate(() => [$("f-paste").hidden, $("f-paste").getBoundingClientRect().height >= 44, $("f-paste").textContent])], [true, [false, true, "Paste a receipt"]], "in Add a visit, Paste a receipt waits for the cafe's name, as Scan does");
+  await clip(mail);
+  await pg.click("#f-paste");
+  await pg.waitForFunction(() => document.querySelectorAll("#dns-panel .scanrow").length === 2);
+  await pg.click("#scan-log");
+  await pg.waitForFunction(() => $("dnsheet").hidden);
+  eq(await pg.evaluate(() => [app.dataset.view, [...document.querySelectorAll("#f-drinks .dr")].map(r => r.querySelector(".dn").value + " " + r.querySelector(".dp").value), $("f-scanpic").hidden]),
+     ["form", ["Coco Snow Ube Cloud 7.95", "Coco Drop Ube Cloud 7.95"], true], "…and its drinks become rows of the form, with no picture to show for them");
+  await pg.evaluate(() => { _formSnap = formSnapshot(); });
+  await reset();
+
   /* on a pale table there is no bright paper to find, and the box starts round the print (v138) */
   const pale = await pg.evaluate(() => {
     const c = document.createElement("canvas"); c.width = 1500; c.height = 2000;

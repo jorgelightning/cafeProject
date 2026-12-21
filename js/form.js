@@ -89,8 +89,11 @@ function relinkBrand() {
 }
 /* Scan on Add a visit waits for the cafe's name (v130): the owner's ask, and a scan then knows whose drinks it reads */
 function syncFormScan() {
-  const b = $("f-scan");
+  const b = $("f-scan"),
+    p = $("f-paste");
   if (b) b.hidden = !scanOn() || !$("f-name").value.trim();
+  /* and so does Paste a receipt, under the drinks (v143) */
+  if (p) p.hidden = !b || b.hidden;
 }
 function nameTyped() {
   autoBrand();
@@ -2429,6 +2432,8 @@ function _qcHTML(c) {
         ? '<button type="button" class="btn ghost qcscan"' + act("scanStart") + ">" + ico("camera") + "Scan</button>"
         : "") +
     "</div>" +
+    /* a receipt that came by email is pasted, not photographed (scan.js, v143) */
+    (!st.scan && scanOn() ? '<button type="button" class="scanalt qcpaste" id="qc-paste"' + act("scanPaste") + ">Paste a receipt</button>" : "") +
     (st.scan ? '<p class="qcfrom">' + ico("camera") + esc(st.scan.notice) + "</p>" : "") +
     /* the receipt it came from, kept in view while this cup is checked (scan.js, v140) */
     (st.scan && typeof _scanPicHTML === "function" ? _scanPicHTML() : "") +

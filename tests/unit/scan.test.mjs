@@ -276,3 +276,22 @@ test("a till's screen: the drink's picture is not a count, and a clipped subtota
   r = read(["SAMPLE CAFE", "Hot Hojicha L $7.50", "ptotal $7.50", "ubtotal $7.50", "SF Tax $0.65", "Total $8.15"], { known: ["Hojicha latte"] });
   assert.deepEqual(names(r), ["Hojicha latte"], "a subtotal that lost its first letters at the box's edge is still a subtotal, and no drink");
 });
+
+test("an emailed receipt, pasted: the layouts its text is copied in (v143)", () => {
+  const got = r => r.items.map(x => x.n + " " + x.price + ([x.milk, x.sweet].filter(Boolean).length ? " (" + [x.milk, x.sweet].filter(Boolean).join(", ") + ")" : ""));
+  const mine = { known: ["Hojicha latte", "Cold brew", "Flat white"] };
+  let r = read(["Q Specialty Coffee", "$17.27", "Coco Snow Ube Cloud", "(Default) Whole Milk, (Default) 50% (2.5 pump)", "$7.95", "Coco Drop Ube Cloud", "$7.95", "Subtotal", "$15.90", "Sales Tax (8.625%)", "$1.37", "Total", "$17.27",
+    "Mastercard 8315 (Contactless)", "Nov 7 2026 at 10:59 AM", "#6iz2", "Auth code: 07651Z"], mine);
+  assert.deepEqual([got(r), r.total, r.date, r.off], [["Coco Snow Ube Cloud 7.95 (Whole, 50%)", "Coco Drop Ube Cloud 7.95"], 17.27, "2026-11-07", false],
+    "each price on the line under its drink, or under the drink's options; and what was paid, in large figures under the shop's name, is not a drink called Specialty Coffee");
+  r = read(["Jandii Cafe", "How was your experience?", "$8.45", "Hot Hojicha L", "$7.50", "Oat Milk", "Subtotal", "$7.50", "SF Tax (8.625%)", "$0.65", "Total", "$8.45"], mine);
+  assert.deepEqual(got(r), ["Hojicha latte 7.5 (Oat)"], "nor is a greeting with the amount under it");
+  r = read(["Andytown Coffee Roasters", "Cold Brew\t$6.25", "Flat White\t$6.25", "Oat Milk", "Total\t$12.50"], mine);
+  assert.deepEqual(got(r), ["Cold brew 6.25", "Flat white 6.25 (Oat)"], "a tab between a name and its price is a gap like any other");
+  r = read(["Andytown Coffee Roasters", "Cold Brew × 1", "$6.25", "Flat White × 2", "$12.50", "Oat Milk", "Purchase Subtotal", "$18.75", "Total", "$18.75"], mine);
+  assert.deepEqual(got(r), ["Cold brew 6.25", "Flat white 6.25 (Oat)", "Flat white 6.25 (Oat)"], "a count after the name, × 2, is two cups at half the line");
+  r = read(["Andytown", "$6.50", "Cortado", "$6.50", "Total", "$6.50"]);
+  assert.deepEqual(got(r), ["Cortado 6.5"], "one drink that costs the whole total is kept, and the figure over it is still not a drink");
+  r = read(["SAMPLE CAFE", "Cortado 6.50", "Croissant 4.00", "Discount -4.00", "TOTAL 6.50"]);
+  assert.deepEqual(names(r), ["Cortado", "Croissant"], "and on paper a first drink that happens to cost what the total came to, after a discount, is not taken for that figure");
+});
