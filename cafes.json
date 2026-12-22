@@ -48,7 +48,48 @@
   },
   {
     "area": "Kailua",
+    "brand": "",
+    "custom": false,
     "drinks": [
+      {
+        "count": 3,
+        "dates": [
+          "2026-06-11",
+          "2026-12-19"
+        ],
+        "elo": 1559,
+        "ice": "Hot",
+        "matches": 4,
+        "milk": "Oat",
+        "n": "Hojicha latte",
+        "orders": [
+          {
+            "date": "2026-06-11",
+            "id": "mxxwrcjdyqoo",
+            "p": "9"
+          },
+          {
+            "date": "2026-12-19",
+            "ice": "Hot",
+            "id": "mxxwvicw10fv",
+            "milk": "Soy",
+            "p": "8.50",
+            "sweet": "0%"
+          },
+          {
+            "date": "2026-12-19",
+            "ice": "Hot",
+            "id": "mxxwt4adh1bf",
+            "milk": "Oat",
+            "p": "8.50",
+            "reorder": "yes",
+            "sweet": "0%"
+          }
+        ],
+        "p": "8.50",
+        "reorder": "yes",
+        "sweet": "0%"
+      },
       {
         "dates": [
           "2026-06-11"
@@ -56,31 +97,31 @@
         "elo": 1454,
         "matches": 3,
         "n": "Matcha latte",
-        "p": "9"
-      },
-      {
-        "dates": [
-          "2026-06-11"
+        "orders": [
+          {
+            "date": "2026-06-11",
+            "id": "mxxwrcjc0ta3",
+            "p": "9"
+          }
         ],
-        "elo": 1559,
-        "matches": 4,
-        "n": "Hojicha latte",
         "p": "9"
       }
     ],
-    "elo": 1643,
+    "elo": 1649,
     "emoji": "☕",
     "fav": true,
     "id": "mqeywfe5ramt",
     "lat": 21.39181,
     "lng": -157.7419,
-    "matches": 12,
+    "matches": 13,
     "name": "ANDO",
     "rating": 5,
     "review": "As the owners are interior design, the cafe atmosphere was amazing as their drinks! What stood out to me the most is the sweetness from monk fruit with a big takeaway from sugar.",
     "tags": [
       "cozy"
-    ]
+    ],
+    "updated": "2026-12-21T23:34:04.914Z",
+    "wish": false
   },
   {
     "area": "Downtown",
@@ -1542,13 +1583,13 @@
         "sweet": "0%"
       }
     ],
-    "elo": 1557,
+    "elo": 1574,
     "emoji": "☕",
     "fav": false,
     "id": "mqreywab3gfz",
     "lat": 37.76319,
     "lng": -122.48086,
-    "matches": 3,
+    "matches": 4,
     "name": "Kiss of Matcha",
     "rating": 4,
     "review": "That nice hojicha taste is prominent",
