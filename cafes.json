@@ -2,31 +2,85 @@
   {
     "area": "Diamond Head / Kapahulu / St. Louis Heights",
     "brand": "",
+    "custom": false,
     "drinks": [
+      {
+        "dates": [
+          "2026-12-22"
+        ],
+        "ice": "Warm",
+        "milk": "Oat",
+        "n": "Hojicha latte",
+        "orders": [
+          {
+            "date": "2026-12-22",
+            "ice": "Warm",
+            "id": "mxzm4zwbw5d2",
+            "milk": "Oat",
+            "p": "9.50",
+            "sweet": "0%"
+          }
+        ],
+        "p": "9.50",
+        "sweet": "0%"
+      },
       {
         "dates": [
           "2026-06-11"
         ],
         "ice": "Less ice",
         "n": "Matcha latte - Samidori",
+        "orders": [
+          {
+            "date": "2026-06-11",
+            "ice": "Less ice",
+            "id": "mxzm49aw5n5s",
+            "p": "9",
+            "sweet": "0%"
+          }
+        ],
         "p": "9",
         "sweet": "0%"
       },
       {
         "ice": "Less ice",
         "n": "Matcha latte - Saemidori",
+        "orders": [
+          {
+            "ice": "Less ice",
+            "id": "mxzm49b14vzn",
+            "p": "9",
+            "sweet": "0%"
+          }
+        ],
         "p": "9",
         "sweet": "0%"
       },
       {
         "ice": "Less ice",
         "n": "Matcha latte - Okuyutaka",
+        "orders": [
+          {
+            "ice": "Less ice",
+            "id": "mxzm49b4xx95",
+            "p": "9",
+            "sweet": "0%"
+          }
+        ],
         "p": "9",
         "sweet": "0%"
       },
       {
         "ice": "Less ice",
         "n": "Matcha latte - Yamatomidori",
+        "orders": [
+          {
+            "ice": "Less ice",
+            "id": "mxzm49b66k9x",
+            "p": "9",
+            "sweet": "0%"
+          }
+        ],
         "p": "9",
         "sweet": "0%"
       }
@@ -44,7 +98,8 @@
     "tags": [
       "cozy"
     ],
-    "updated": "2026-06-15T21:42:33.969Z"
+    "updated": "2026-12-23T04:08:57.446Z",
+    "wish": false
   },
   {
     "area": "Kailua",
@@ -223,13 +278,13 @@
         "sweet": "0%"
       }
     ],
-    "elo": 1416,
+    "elo": 1410,
     "emoji": "☕",
     "fav": false,
     "id": "mqf9w1vzajpl",
     "lat": 21.32908,
     "lng": -158.0914,
-    "matches": 14,
+    "matches": 15,
     "name": "Island Vintage Coffee and Wine Bar Kapolei",
     "rating": 3,
     "review": "Flat white are known for their micro foam and there was none here!",
@@ -442,13 +497,13 @@
         "sweet": "0%"
       }
     ],
-    "elo": 1421,
+    "elo": 1415,
     "emoji": "☕",
     "fav": false,
     "id": "mqfqggdjw0hv",
     "lat": 21.33325,
     "lng": -158.05391,
-    "matches": 6,
+    "matches": 7,
     "name": "Teapresso Bar",
     "rating": 5,
     "review": "Can't beat a local flavor!",
@@ -4447,6 +4502,43 @@
     "rating": 0,
     "review": "",
     "updated": "2026-12-13T03:22:10.803Z",
+    "wish": false
+  },
+  {
+    "area": "",
+    "brand": "",
+    "custom": false,
+    "drinks": [
+      {
+        "dates": [
+          "2026-12-22"
+        ],
+        "milk": "Soy",
+        "n": "Yame Latte",
+        "orders": [
+          {
+            "date": "2026-12-22",
+            "id": "mxzf3rmpez6b",
+            "milk": "Soy",
+            "p": "8.50",
+            "sweet": "0%"
+          }
+        ],
+        "p": "8.50",
+        "sweet": "0%"
+      }
+    ],
+    "elo": 1422,
+    "emoji": "☕",
+    "fav": false,
+    "id": "mxzf3vg2vri2",
+    "lat": 21.2973,
+    "lng": -157.86172,
+    "matches": 2,
+    "name": "Yame Matcha House",
+    "rating": 0,
+    "review": "The taste of matcha is obvious and nice!",
+    "updated": "2026-12-23T00:54:45.123Z",
     "wish": false
   },
   {
