@@ -4542,6 +4542,63 @@
     "wish": false
   },
   {
+    "area": "Kapolei",
+    "brand": "Maruwu Seicha",
+    "cc": "US",
+    "custom": false,
+    "drinks": [
+      {
+        "dates": [
+          "2026-12-24"
+        ],
+        "ice": "Hot",
+        "milk": "Oat",
+        "n": "Hojicha latte",
+        "orders": [
+          {
+            "date": "2026-12-24",
+            "ice": "Hot",
+            "id": "my25uvjqz8gn",
+            "milk": "Oat",
+            "p": "8.90",
+            "size": "12 oz"
+          }
+        ],
+        "p": "8.90",
+        "size": "12 oz"
+      },
+      {
+        "dates": [
+          "2026-12-24"
+        ],
+        "milk": "Oat",
+        "n": "Matcha latte",
+        "orders": [
+          {
+            "date": "2026-12-24",
+            "id": "my25uvjxl2ry",
+            "milk": "Oat",
+            "p": "8.90",
+            "sweet": "0%"
+          }
+        ],
+        "p": "8.90",
+        "sweet": "0%"
+      }
+    ],
+    "emoji": "☕",
+    "fav": false,
+    "id": "my25v3917kj4",
+    "lat": 21.33166,
+    "lng": -158.08469,
+    "name": "Maruwu Seicha",
+    "pid": "ChIJ_TtGTQBjAHwRBvcvGL-oRaw",
+    "rating": 0,
+    "review": "",
+    "updated": "2026-12-24T22:56:30.516Z",
+    "wish": false
+  },
+  {
     "area": "San Francisco, CA",
     "drinks": [
       {
