@@ -6,6 +6,53 @@
     "drinks": [
       {
         "dates": [
+          "2026-12-26"
+        ],
+        "milk": "Oat",
+        "n": "Okuyutaka",
+        "orders": [
+          {
+            "date": "2026-12-26",
+            "id": "my57d3vo2yxg",
+            "milk": "Oat",
+            "p": "10.50",
+            "sweet": "0%"
+          }
+        ],
+        "p": "10.50",
+        "sweet": "0%"
+      },
+      {
+        "count": 3,
+        "dates": [
+          "2026-12-26"
+        ],
+        "milk": "Oat",
+        "n": "Saemidori i",
+        "orders": [
+          {
+            "date": "2026-12-26",
+            "id": "my57d3vgptud",
+            "milk": "Oat",
+            "p": "13.50"
+          },
+          {
+            "date": "2026-12-26",
+            "id": "my57d3vmhwia",
+            "milk": "Oat",
+            "p": "13.50"
+          },
+          {
+            "date": "2026-12-26",
+            "id": "my57d3vkcne3",
+            "milk": "Oat",
+            "p": "13.50"
+          }
+        ],
+        "p": "13.50"
+      },
+      {
+        "dates": [
           "2026-12-22"
         ],
         "ice": "Warm",
@@ -98,7 +145,7 @@
     "tags": [
       "cozy"
     ],
-    "updated": "2026-12-23T04:08:57.446Z",
+    "updated": "2026-12-27T02:03:07.239Z",
     "wish": false
   },
   {
